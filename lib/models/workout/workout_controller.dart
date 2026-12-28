@@ -27,7 +27,7 @@ class WorkoutController {
   int _index = 0;
 
   WorkoutStep? get currentStep => steps.elementAtOrNull(_index);
-  SimpleWorkoutPart? get current => currentStep?.part;
+  PlayablePart? get current => currentStep?.part;
 
   /// The rounds the current step is in, from the outermost group inwards.
   List<WorkoutRound> get path => currentStep?.path ?? const [];
@@ -35,8 +35,16 @@ class WorkoutController {
   Timer? _timer;
   DateTime? _lastTick;
   int? _lastBeepSecond;
+  int _lastRep = 1;
 
   Duration currentElapsed = Duration.zero;
+
+  /// The rep being done, from 1, when the current part sets the tempo.
+  int? get currentRep => switch (current) {
+    RepetitionBlock(:final tempo?) =>
+      currentElapsed.inMilliseconds ~/ tempo.inMilliseconds + 1,
+    _ => null,
+  };
 
   final tickNotifier = SignalNotifier();
   final stateNotifier = SignalNotifier();
@@ -68,6 +76,7 @@ class WorkoutController {
     currentElapsed = Duration.zero;
     _lastTick = null;
     _lastBeepSecond = null;
+    _lastRep = 1;
 
     stateNotifier.signal();
   }
@@ -89,8 +98,14 @@ class WorkoutController {
     _advanceElapsed();
     if (!running) return;
 
+    final rep = currentRep;
     final duration = current?.duration;
-    if (duration != null) {
+    if (rep != null) {
+      if (rep != _lastRep) {
+        _lastRep = rep;
+        _sounds.beep();
+      }
+    } else if (duration != null) {
       final secondsLeft = (duration - currentElapsed).inSeconds;
       if (secondsLeft <= 2 && _lastBeepSecond != secondsLeft) {
         _lastBeepSecond = secondsLeft;
@@ -120,7 +135,7 @@ class WorkoutController {
   void previous() => _goTo(_index - 1);
 
   /// Jumps to the first occurrence of [part].
-  void move(SimpleWorkoutPart part) {
+  void move(PlayablePart part) {
     _goTo(steps.indexWhere((step) => step.part.id == part.id));
   }
 
@@ -133,11 +148,12 @@ class WorkoutController {
     _index = index;
     currentElapsed = elapsed;
     _lastBeepSecond = null;
+    _lastRep = currentRep ?? 1;
 
     stateNotifier.signal();
 
     switch (steps[index].part) {
-      case Work _:
+      case Work _ || RepetitionBlock _:
         _sounds.startBeep();
       case Rest _:
         _sounds.endBeep();

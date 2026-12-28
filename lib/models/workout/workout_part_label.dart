@@ -7,6 +7,7 @@ extension WorkoutPartLabel on WorkoutPart {
     Rest _ => l10n.rest,
     Prepare _ => l10n.prepare,
     Finish _ => l10n.finish,
+    RepetitionBlock(:final name) => name.isEmpty ? l10n.repetitions : name,
     WorkoutPartGroup _ => l10n.group,
   };
 }

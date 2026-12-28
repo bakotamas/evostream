@@ -39,6 +39,16 @@ sealed class WorkoutPart {
       'work' => Work(duration, id: id),
       'rest' => Rest(duration, id: id),
       'finish' => Finish(duration, id: id),
+      'repetition' => RepetitionBlock(
+        id: id,
+        name: json['name'] as String,
+        reps: json['reps'] as int,
+        tempo: switch (json['tempoMs']) {
+          final int ms => Duration(milliseconds: ms),
+          _ => null,
+        },
+        note: json['note'] as String,
+      ),
       'group' => WorkoutPartGroup(
         id: id,
         repeat: json['repeat'] as int,
@@ -60,15 +70,23 @@ List<WorkoutPart> _partsFromJson(dynamic json) => [
     WorkoutPart.fromJson(part as Map<String, dynamic>),
 ];
 
-sealed class SimpleWorkoutPart extends WorkoutPart {
+/// A part that is a step of its own while the workout runs.
+sealed class PlayablePart extends WorkoutPart {
+  const PlayablePart({super.id});
+
   /// Null lasts until the user moves on.
+  Duration? get duration;
+
+  Color getColor();
+}
+
+sealed class SimpleWorkoutPart extends PlayablePart {
+  @override
   final Duration? duration;
 
   const SimpleWorkoutPart(this.duration, {super.id});
 
   String get _type;
-
-  Color getColor();
 
   SimpleWorkoutPart withDuration(Duration? duration);
 
@@ -130,6 +148,65 @@ class Finish extends SimpleWorkoutPart {
 
   @override
   Finish withDuration(Duration? duration) => Finish(duration, id: id);
+}
+
+/// An exercise done [reps] times.
+class RepetitionBlock extends PlayablePart {
+  final String name;
+  final int reps;
+
+  /// The time for one rep. Null leaves the pace to the athlete.
+  final Duration? tempo;
+
+  /// Anything to know while doing it, such as the weight.
+  final String note;
+
+  const RepetitionBlock({
+    required this.reps,
+    this.name = '',
+    this.tempo,
+    this.note = '',
+    super.id,
+  });
+
+  @override
+  Duration? get duration => switch (tempo) {
+    final tempo? => tempo * reps,
+    null => null,
+  };
+
+  @override
+  Color getColor() => Colors.purple.shade300;
+
+  RepetitionBlock copyWith({String? name, int? reps, String? note}) {
+    return RepetitionBlock(
+      id: id,
+      name: name ?? this.name,
+      reps: reps ?? this.reps,
+      tempo: tempo,
+      note: note ?? this.note,
+    );
+  }
+
+  RepetitionBlock withTempo(Duration? tempo) {
+    return RepetitionBlock(
+      id: id,
+      name: name,
+      reps: reps,
+      tempo: tempo,
+      note: note,
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'type': 'repetition',
+    'id': id,
+    'name': name,
+    'reps': reps,
+    'tempoMs': tempo?.inMilliseconds,
+    'note': note,
+  };
 }
 
 /// Runs [children] [repeat] times, with [rest] between the rounds but not

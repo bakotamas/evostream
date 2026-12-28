@@ -55,6 +55,32 @@ void main() {
         await add('Work');
       },
     );
+    _screenshot(
+      '7_workout_repetition',
+      home: WorkoutScreen(
+        workout: Workout(
+          name: 'NewWorkout',
+          parts: [
+            WorkoutPartGroup(
+              id: 1,
+              repeat: 4,
+              children: [
+                RepetitionBlock(
+                  id: 2,
+                  name: 'Bench press',
+                  reps: 10,
+                  tempo: 3.s,
+                  note: '60 kg',
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      beforeScreenshot: (tester) async {
+        await tester.pump(8.s);
+      },
+    );
 
     _screenshot(
       '3_workout_prepare',

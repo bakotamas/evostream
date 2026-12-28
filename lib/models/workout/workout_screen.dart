@@ -164,6 +164,19 @@ class _WorkoutDisplayState extends State<WorkoutDisplay> {
                                 ListenableBuilder(
                                   listenable: widget.controller.tickNotifier,
                                   builder: (context, child) {
+                                    if (current is RepetitionBlock) {
+                                      final rep = widget.controller.currentRep;
+                                      return Text(
+                                        rep == null
+                                            ? '${current.reps}x'
+                                            : '$rep/${current.reps}',
+                                        style: typography.md
+                                            .fs(rep == null ? 72 : 56)
+                                            .extraBold
+                                            .tabularFigures
+                                            .c(dark50),
+                                      );
+                                    }
                                     return Text(
                                       duration != null
                                           ? (duration -
@@ -192,9 +205,13 @@ class _WorkoutDisplayState extends State<WorkoutDisplay> {
                                       vertical: 4,
                                     ),
                                     child: Text(
-                                      duration != null
-                                          ? duration.formatSecondsOrMs()
-                                          : l10n.indeterminate,
+                                      switch (current) {
+                                        RepetitionBlock(:final tempo?) =>
+                                          l10n.tempoValue(tempo.inSeconds),
+                                        _ =>
+                                          duration?.formatSecondsOrMs() ??
+                                              l10n.indeterminate,
+                                      },
                                       style: typography.md.extraBold.c(dark50),
                                     ),
                                   ),
@@ -202,13 +219,15 @@ class _WorkoutDisplayState extends State<WorkoutDisplay> {
                               ],
                             ),
                           ),
-                          if (duration == null)
+                          if (duration == null || current is RepetitionBlock)
                             Align(
                               alignment: .bottomCenter,
                               child: Button.surface(
-                                label: current is Finish
-                                    ? l10n.exit
-                                    : l10n.next,
+                                label: switch (current) {
+                                  Finish _ => l10n.exit,
+                                  RepetitionBlock _ => l10n.done,
+                                  _ => l10n.next,
+                                },
                                 onPressed: current is Finish
                                     ? () {
                                         Navigator.of(context).pop();
@@ -225,8 +244,19 @@ class _WorkoutDisplayState extends State<WorkoutDisplay> {
                 ),
                 Text(
                   current?.label(l10n).toUpperCase() ?? '',
+                  textAlign: .center,
+                  maxLines: 2,
+                  overflow: .ellipsis,
                   style: typography.md.fs(36).extraBold.c(dark50),
-                ),
+                ).padded(const .symmetric(horizontal: 16)),
+                if (current is RepetitionBlock && current.note.isNotEmpty)
+                  Text(
+                    current.note,
+                    textAlign: .center,
+                    maxLines: 3,
+                    overflow: .ellipsis,
+                    style: typography.xl.semiBold.c(dark50),
+                  ).padded(const .symmetric(horizontal: 16)),
                 const SizedBox(height: 96),
               ],
             ),

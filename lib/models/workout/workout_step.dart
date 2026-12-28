@@ -11,7 +11,7 @@ class WorkoutRound {
 /// One item of a workout played from start to end, with the rounds it is in,
 /// from the outermost group to the innermost.
 class WorkoutStep {
-  final SimpleWorkoutPart part;
+  final PlayablePart part;
   final List<WorkoutRound> path;
 
   const WorkoutStep(this.part, this.path);
@@ -25,7 +25,7 @@ List<WorkoutStep> expandParts(
   final steps = <WorkoutStep>[];
   for (final part in parts) {
     switch (part) {
-      case SimpleWorkoutPart _:
+      case PlayablePart _:
         steps.add(WorkoutStep(part, path));
       case WorkoutPartGroup(:final repeat, :final rest, :final children):
         if (countSteps(children) == 0) continue;
@@ -46,7 +46,7 @@ int countSteps(List<WorkoutPart> parts) {
   var count = 0;
   for (final part in parts) {
     switch (part) {
-      case SimpleWorkoutPart _:
+      case PlayablePart _:
         count++;
       case WorkoutPartGroup(:final repeat, :final rest, :final children):
         final perRound = countSteps(children);

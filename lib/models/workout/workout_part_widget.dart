@@ -60,14 +60,14 @@ class _PartRow extends StatelessWidget {
           _TreeLine(isLast ? .endNode : .node),
           Expanded(
             child: switch (part) {
-              SimpleWorkoutPart _ => _SimplePartContent(part),
+              PlayablePart _ => _PlayablePartContent(part),
               WorkoutPartGroup _ => _GroupContent(part, controller),
             },
           ),
         ],
       ),
     );
-    if (part is! SimpleWorkoutPart) return row;
+    if (part is! PlayablePart) return row;
     return InkWell(onTap: () => controller.move(part), child: row);
   }
 }
@@ -86,15 +86,16 @@ class _TreeLine extends StatelessWidget {
   }
 }
 
-class _SimplePartContent extends StatelessWidget {
-  const _SimplePartContent(this.part);
+class _PlayablePartContent extends StatelessWidget {
+  const _PlayablePartContent(this.part);
 
-  final SimpleWorkoutPart part;
+  final PlayablePart part;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final DesignTokens(:typography, :radii) = context.tokens;
+    final part = this.part;
     return Row(
       spacing: 8,
       children: [
@@ -109,13 +110,19 @@ class _SimplePartContent extends StatelessWidget {
             shape: radii.sm.shape(),
           ),
           child: Text(
-            part.duration?.formatSecondsOrMs() ?? '∞',
+            switch (part) {
+              RepetitionBlock(:final reps) => '${reps}x',
+              SimpleWorkoutPart(:final duration) =>
+                duration?.formatSecondsOrMs() ?? '∞',
+            },
             style: typography.md.semiBold.c(Colors.white),
           ),
         ),
         Expanded(
           child: Text(
             part.label(l10n).toUpperCase(),
+            maxLines: 1,
+            overflow: .ellipsis,
             style: typography.md.c(Colors.grey.shade300),
           ),
         ),

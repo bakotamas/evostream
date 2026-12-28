@@ -49,6 +49,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get group => 'Group';
 
   @override
+  String get repetitions => 'Repetitions';
+
+  @override
+  String get exerciseName => 'Exercise';
+
+  @override
+  String get exerciseNote => 'Note, such as the weight';
+
+  @override
+  String get reps => 'Reps';
+
+  @override
+  String get tempo => 'Beep for each rep';
+
+  @override
+  String get secondsPerRep => 'Seconds per rep';
+
+  @override
+  String tempoValue(int seconds) {
+    return '$seconds s / rep';
+  }
+
+  @override
+  String get done => 'Done';
+
+  @override
   String get restBetweenRounds => 'Rest between rounds';
 
   @override

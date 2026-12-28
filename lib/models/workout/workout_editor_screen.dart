@@ -186,6 +186,11 @@ class _PartListEditor extends StatelessWidget {
                 onChanged: (part) => _replace(index, part),
                 onRemoved: _remover(index),
               ),
+              RepetitionBlock _ => _RepetitionEditor(
+                block: part,
+                onChanged: (block) => _replace(index, block),
+                onRemoved: _remover(index),
+              ),
               WorkoutPartGroup _ => _GroupEditor(
                 group: part,
                 onChanged: (group) => _replace(index, group),
@@ -217,54 +222,162 @@ class _SimplePartEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return _PartCard(
+      label: part.label(AppLocalizations.of(context)),
+      color: part.getColor(),
+      onRemoved: onRemoved,
+      child: DurationPicker(
+        tone: context.tokens.colors.tone(part.getColor()),
+        initialDuration: part.duration,
+        onChanged: (duration) => onChanged(part.withDuration(duration)),
+      ),
+    );
+  }
+}
+
+class _RepetitionEditor extends StatelessWidget {
+  const _RepetitionEditor({
+    required this.block,
+    required this.onChanged,
+    required this.onRemoved,
+  });
+
+  final RepetitionBlock block;
+  final ValueChanged<RepetitionBlock> onChanged;
+  final VoidCallback? onRemoved;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final DesignTokens(:colors, :typography) = context.tokens;
+    final tone = colors.tone(block.getColor());
+    final labelStyle = typography.md.c(tone.content);
+    final tempo = block.tempo;
+
+    return _PartCard(
+      label: l10n.repetitions,
+      color: block.getColor(),
+      onRemoved: onRemoved,
+      child: Column(
+        crossAxisAlignment: .stretch,
+        spacing: 8,
+        children: [
+          TextInputField(
+            dense: true,
+            tone: tone,
+            hint: l10n.exerciseName,
+            initialValue: block.name,
+            textCapitalization: .sentences,
+            onChanged: (name) => onChanged(block.copyWith(name: name.trim())),
+          ),
+          Row(
+            children: [
+              Expanded(child: Text(l10n.reps, style: labelStyle)),
+              QuantityStepper(
+                value: block.reps,
+                min: 1,
+                max: 999,
+                size: .sm,
+                tone: tone,
+                semanticLabel: l10n.reps,
+                onChanged: (reps) => onChanged(block.copyWith(reps: reps)),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              Expanded(child: Text(l10n.tempo, style: labelStyle)),
+              ToggleSwitch(
+                value: tempo != null,
+                tone: tone,
+                semanticLabel: l10n.tempo,
+                onChanged: (enabled) {
+                  onChanged(block.withTempo(enabled ? 3.s : null));
+                },
+              ),
+            ],
+          ),
+          if (tempo != null)
+            Row(
+              children: [
+                Expanded(child: Text(l10n.secondsPerRep, style: labelStyle)),
+                QuantityStepper(
+                  value: tempo.inSeconds,
+                  min: 1,
+                  max: 60,
+                  size: .sm,
+                  tone: tone,
+                  semanticLabel: l10n.secondsPerRep,
+                  onChanged: (seconds) => onChanged(block.withTempo(seconds.s)),
+                ),
+              ],
+            ),
+          TextInputField(
+            dense: true,
+            tone: tone,
+            hint: l10n.exerciseNote,
+            initialValue: block.note,
+            textCapitalization: .sentences,
+            onChanged: (note) => onChanged(block.copyWith(note: note.trim())),
+          ),
+        ],
+      ).padded(const .fromLTRB(8, 0, 8, 8)),
+    );
+  }
+}
+
+/// The frame of a part that is not a group, in its [color].
+class _PartCard extends StatelessWidget {
+  const _PartCard({
+    required this.label,
+    required this.color,
+    required this.onRemoved,
+    required this.child,
+  });
+
+  final String label;
+  final Color color;
+  final VoidCallback? onRemoved;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
     final DesignTokens(:colors, :typography, :radii) = context.tokens;
-    final color = part.getColor();
     final tone = colors.tone(color);
 
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: .stretch,
-        spacing: 4,
-        children: [
-          const SizedBox(),
-          Container(
-            width: 4,
-            margin: const .symmetric(vertical: 8),
+    return Stack(
+      children: [
+        Positioned(
+          left: 4,
+          top: 8,
+          bottom: 8,
+          width: 4,
+          child: DecoratedBox(
             decoration: ShapeDecoration(
               shape: radii.full.shape(),
               color: color,
             ),
           ),
-          Expanded(
-            child: Surface(
-              type: .tonal,
-              tone: tone,
-              radius: radii.sm,
-              padding: .zero,
-              child: Column(
-                crossAxisAlignment: .stretch,
-                children: [
-                  _PartHeader(
-                    label: part.label(l10n),
-                    style: typography.md.black.c(tone.content),
-                    tone: tone,
-                    onRemoved: onRemoved,
-                  ),
-                  DurationPicker(
-                    tone: tone,
-                    initialDuration: part.duration,
-                    onChanged: (duration) {
-                      onChanged(part.withDuration(duration));
-                    },
-                  ),
-                ],
+        ),
+        Surface(
+          type: .tonal,
+          tone: tone,
+          radius: radii.sm,
+          padding: .zero,
+          child: Column(
+            crossAxisAlignment: .stretch,
+            children: [
+              _PartHeader(
+                label: label,
+                style: typography.md.black.c(tone.content),
+                tone: tone,
+                onRemoved: onRemoved,
               ),
-            ),
+              child,
+            ],
           ),
-          const SizedBox(),
-        ],
-      ),
+        ).padded(const .only(left: 12, right: 4)),
+      ],
     ).padded(const .symmetric(vertical: 4));
   }
 }
@@ -435,6 +548,7 @@ class _AddButton extends StatelessWidget {
         final parts = [
           Work(90.s, id: id),
           Rest(90.s, id: id),
+          RepetitionBlock(reps: 10, id: id),
           WorkoutPartGroup(id: id, children: const []),
         ];
         final part = await showOptionPicker<WorkoutPart>(
@@ -449,7 +563,7 @@ class _AddButton extends StatelessWidget {
                   leading: CircleBox(
                     size: 12,
                     color: switch (part) {
-                      SimpleWorkoutPart _ => part.getColor(),
+                      PlayablePart _ => part.getColor(),
                       WorkoutPartGroup _ => Colors.grey,
                     },
                   ),

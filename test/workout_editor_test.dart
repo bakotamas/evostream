@@ -71,6 +71,63 @@ void main() {
     expect(group.children.single, isA<Work>());
   });
 
+  testWidgets('a repetition block is edited and done', (tester) async {
+    await pump(tester, const WorkoutEditorWidget());
+    await add(tester, 'Repetitions');
+    final fields = find.byType(TextInputField);
+    await tester.enterText(fields.first, 'Bench press');
+    await tester.pump();
+    await tester.enterText(fields.last, '60 kg');
+    await tester.pump();
+    final increase = find.descendant(
+      of: find.byType(QuantityStepper),
+      matching: find.byWidgetPredicate(
+        (w) => w is Icon && w.icon == IconTokens.defaults.add,
+      ),
+    );
+    await tester.tap(increase);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(ToggleSwitch));
+    await tester.pumpAndSettle();
+    await tester.tap(increase.last);
+    await tester.pumpAndSettle();
+
+    final block = (await start(tester)).parts[1] as RepetitionBlock;
+    expect(block.name, 'Bench press');
+    expect(block.reps, 11);
+    expect(block.tempo, 4.s);
+    expect(block.note, '60 kg');
+
+    await tester.tap(find.byTooltip('Next'));
+    await tester.pump();
+    await tester.pump(1.s);
+    expect(find.text('BENCH PRESS'), findsOneWidget);
+    expect(find.text('60 kg'), findsOneWidget);
+    expect(find.text('1/11'), findsOneWidget);
+    expect(find.text('4 s / rep'), findsOneWidget);
+
+    await tester.tap(find.text('Done'));
+    await tester.pump();
+    await tester.pump(1.s);
+    expect(find.text('FINISH'), findsOneWidget);
+  });
+
+  testWidgets('a repetition block without a tempo shows the reps to do', (
+    tester,
+  ) async {
+    await pump(tester, const WorkoutEditorWidget());
+    await add(tester, 'Repetitions');
+    final block = (await start(tester)).parts[1] as RepetitionBlock;
+    expect(block.tempo, isNull);
+
+    await tester.tap(find.byTooltip('Next'));
+    await tester.pump();
+    await tester.pump(1.s);
+    expect(find.text('10x'), findsOneWidget);
+    expect(find.text('REPETITIONS'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
+  });
+
   testWidgets('a typed time counts without leaving the field', (tester) async {
     await pump(tester, const WorkoutEditorWidget());
     await add(tester, 'Work');

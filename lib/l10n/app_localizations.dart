@@ -176,6 +176,54 @@ abstract class AppLocalizations {
   /// **'Group'**
   String get group;
 
+  /// No description provided for @repetitions.
+  ///
+  /// In en, this message translates to:
+  /// **'Repetitions'**
+  String get repetitions;
+
+  /// No description provided for @exerciseName.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise'**
+  String get exerciseName;
+
+  /// No description provided for @exerciseNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note, such as the weight'**
+  String get exerciseNote;
+
+  /// No description provided for @reps.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps'**
+  String get reps;
+
+  /// No description provided for @tempo.
+  ///
+  /// In en, this message translates to:
+  /// **'Beep for each rep'**
+  String get tempo;
+
+  /// No description provided for @secondsPerRep.
+  ///
+  /// In en, this message translates to:
+  /// **'Seconds per rep'**
+  String get secondsPerRep;
+
+  /// No description provided for @tempoValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s / rep'**
+  String tempoValue(int seconds);
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
   /// No description provided for @restBetweenRounds.
   ///
   /// In en, this message translates to:

@@ -50,6 +50,28 @@ final nested = Workout(
   ],
 );
 
+/// 4 × (10 bench presses, rest between), the reps [tempo] apart.
+Workout benchPress({Duration? tempo}) => Workout(
+  name: 'Bench press',
+  parts: [
+    WorkoutPartGroup(
+      id: 1,
+      repeat: 4,
+      rest: Rest(90.s, id: 2),
+      children: [
+        RepetitionBlock(
+          id: 3,
+          name: 'Bench press',
+          reps: 10,
+          tempo: tempo,
+          note: '60 kg',
+        ),
+      ],
+    ),
+    const Finish(null, id: 4),
+  ],
+);
+
 void main() {
   late SilentSounds sounds;
 
@@ -88,6 +110,19 @@ void main() {
     final copy = Workout.fromJson(json);
     expect(jsonEncode(copy), jsonEncode(nested));
     expect(countSteps(copy.parts), countSteps(nested.parts));
+  });
+
+  test('JSON round trip of a repetition block', () {
+    for (final tempo in [null, 3.s]) {
+      final workout = benchPress(tempo: tempo);
+      final json = jsonDecode(jsonEncode(workout)) as Map<String, dynamic>;
+      final group = Workout.fromJson(json).parts.first as WorkoutPartGroup;
+      final block = group.children.single as RepetitionBlock;
+      expect(block.name, 'Bench press');
+      expect(block.reps, 10);
+      expect(block.tempo, tempo);
+      expect(block.note, '60 kg');
+    }
   });
 
   test('total time multiplies through nested groups', () {
@@ -182,6 +217,59 @@ void main() {
     test('of a group not running does nothing', () {
       final c = controllerOf(nested)..nextRound(inner);
       expect(c.current!.id, 1);
+    });
+  });
+
+  group('repetition block', () {
+    test('without a tempo waits for the user', () {
+      fakeAsync((async) {
+        final c = controllerOf(benchPress())..play();
+        async.elapse(300.s);
+        expect(c.current!.id, 3);
+        expect(c.currentRep, isNull);
+        expect(sounds.played, isEmpty);
+        c.next();
+        expect(c.current!.id, 2);
+        async.elapse(90.s + 40.ms);
+        expect(c.current!.id, 3);
+        expect(rounds(c), [1]);
+        c.dispose();
+      });
+    });
+
+    test('with a tempo beeps for each rep, then moves on', () {
+      fakeAsync((async) {
+        final c = controllerOf(benchPress(tempo: 3.s))..play();
+        // 4 × 10 × 3 + 3 × 90
+        expect(c.workoutDuration, 390.s);
+        async.elapse(2.s);
+        expect(c.currentRep, 1);
+        expect(sounds.played, isEmpty);
+        async.elapse(26.s);
+        expect(c.currentRep, 10);
+        expect(sounds.played, List.filled(9, 'beep'));
+        async.elapse(2.s + 40.ms);
+        // The start of the rest marks the last rep.
+        expect(c.current!.id, 2);
+        expect(sounds.played, [...List.filled(9, 'beep'), 'end']);
+        c.dispose();
+      });
+    });
+
+    test('with a tempo can be left early and starts over', () {
+      fakeAsync((async) {
+        final c = controllerOf(benchPress(tempo: 3.s))..play();
+        async.elapse(10.s);
+        expect(c.currentRep, 4);
+        c
+          ..next()
+          ..next();
+        sounds.played.clear();
+        expect(c.currentRep, 1);
+        async.elapse(1.s);
+        expect(sounds.played, isEmpty);
+        c.dispose();
+      });
     });
   });
 

@@ -49,6 +49,32 @@ class AppLocalizationsHu extends AppLocalizations {
   String get group => 'Csoport';
 
   @override
+  String get repetitions => 'Ismétlések';
+
+  @override
+  String get exerciseName => 'Gyakorlat';
+
+  @override
+  String get exerciseNote => 'Megjegyzés, például a súly';
+
+  @override
+  String get reps => 'Ismétlésszám';
+
+  @override
+  String get tempo => 'Csipogás ismétlésenként';
+
+  @override
+  String get secondsPerRep => 'Másodperc ismétlésenként';
+
+  @override
+  String tempoValue(int seconds) {
+    return '$seconds mp / ismétlés';
+  }
+
+  @override
+  String get done => 'Kész';
+
+  @override
   String get restBetweenRounds => 'Pihenő a körök között';
 
   @override

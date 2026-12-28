@@ -13,6 +13,19 @@
   "prepare": "Prepare",
   "finish": "Finish",
   "group": "Group",
+  "repetitions": "Repetitions",
+  "exerciseName": "Exercise",
+  "exerciseNote": "Note, such as the weight",
+  "reps": "Reps",
+  "tempo": "Beep for each rep",
+  "secondsPerRep": "Seconds per rep",
+  "tempoValue": "{seconds} s / rep",
+  "@tempoValue": {
+    "placeholders": {
+      "seconds": {"type": "int"}
+    }
+  },
+  "done": "Done",
   "restBetweenRounds": "Rest between rounds",
   "indeterminate": "Until you move on",
   "rounds": "Rounds",
