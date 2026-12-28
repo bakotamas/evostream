@@ -2,6 +2,7 @@ import 'package:evostream/data/database.dart';
 import 'package:evostream/data/person_repository.dart';
 import 'package:evostream/data/session_repository.dart';
 import 'package:evostream/data/trial_distance_repository.dart';
+import 'package:evostream/data/trial_repository.dart';
 import 'package:evostream/data/workout_repository.dart';
 import 'package:flutter/widgets.dart';
 
@@ -12,13 +13,15 @@ class AppData {
       coaches = PersonRepository(db, db.coaches),
       distances = TrialDistanceRepository(db),
       workouts = WorkoutRepository(db),
-      sessions = SessionRepository(db);
+      sessions = SessionRepository(db),
+      trials = TrialRepository(db);
 
   final PersonRepository athletes;
   final PersonRepository coaches;
   final TrialDistanceRepository distances;
   final WorkoutRepository workouts;
   final SessionRepository sessions;
+  final TrialRepository trials;
 }
 
 /// Gives the app its [data]. Goes above the navigator, so that every page

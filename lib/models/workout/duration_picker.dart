@@ -5,18 +5,21 @@ import 'package:flutter/services.dart';
 import 'package:splice_ui/extensions.dart';
 import 'package:splice_ui/splice_ui.dart';
 
-/// Minutes and seconds, up to 59:59, or no set end: a null duration.
+/// Minutes and seconds, up to 59:59, or no set end: a null duration. When not
+/// [canBeEndless], it is an interval, which can be zero.
 class DurationPicker extends StatefulWidget {
   const DurationPicker({
     required this.tone,
     required this.initialDuration,
     required this.onChanged,
+    this.canBeEndless = true,
     super.key,
   });
 
   final Tone tone;
   final Duration? initialDuration;
   final ValueChanged<Duration?> onChanged;
+  final bool canBeEndless;
 
   @override
   State<DurationPicker> createState() => _DurationPickerState();
@@ -61,7 +64,10 @@ class _DurationPickerState extends State<DurationPicker> {
   }
 
   void _setDuration(Duration duration) {
-    final seconds = duration.inSeconds.clamp(1, 59 * 60 + 59);
+    final seconds = duration.inSeconds.clamp(
+      widget.canBeEndless ? 1 : 0,
+      59 * 60 + 59,
+    );
     setState(() => _duration = seconds.s);
     widget.onChanged(_duration);
   }
@@ -143,14 +149,15 @@ class _DurationPickerState extends State<DurationPicker> {
             ),
           ),
         ),
-        Button.icon(
-          size: .sm,
-          type: _indeterminate ? .outlined : .flat,
-          icon: Icons.all_inclusive,
-          tooltip: l10n.indeterminate,
-          tone: tone,
-          onPressed: _toggleIndeterminate,
-        ),
+        if (widget.canBeEndless)
+          Button.icon(
+            size: .sm,
+            type: _indeterminate ? .outlined : .flat,
+            icon: Icons.all_inclusive,
+            tooltip: l10n.indeterminate,
+            tone: tone,
+            onPressed: _toggleIndeterminate,
+          ),
       ],
     );
   }

@@ -107,6 +107,12 @@ class SoundService {
     await _playTone(frequency: 1500, durationMs: 800);
   }
 
+  /// The start of a time trial: a single sound, so that it is clear which
+  /// moment counts.
+  Future goBeep() async {
+    await _playTone(frequency: 1500, durationMs: 800);
+  }
+
   Future endBeep() async {
     await _playTone(frequency: 1000, durationMs: 200);
     await _playTone(frequency: 500, durationMs: 800);

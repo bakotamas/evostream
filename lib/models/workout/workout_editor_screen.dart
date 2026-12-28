@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 import 'package:evostream/components/discard_guard.dart';
 import 'package:evostream/data/app_data.dart';
 import 'package:evostream/l10n/app_localizations.dart';
+import 'package:evostream/models/trial/trial_settings.dart';
 import 'package:evostream/models/workout/duration_picker.dart';
 import 'package:evostream/models/workout/workout.dart';
 import 'package:evostream/models/workout/workout_part_label.dart';
@@ -270,6 +271,11 @@ class _PartListEditor extends StatelessWidget {
                 onChanged: (block) => _replace(index, block),
                 onRemoved: _remover(index),
               ),
+              TimeTrialBlock _ => _TimeTrialEditor(
+                block: part,
+                onChanged: (block) => _replace(index, block),
+                onRemoved: _remover(index),
+              ),
               WorkoutPartGroup _ => _GroupEditor(
                 group: part,
                 onChanged: (group) => _replace(index, group),
@@ -400,6 +406,42 @@ class _RepetitionEditor extends StatelessWidget {
             onChanged: (note) => onChanged(block.copyWith(note: note.trim())),
           ),
         ],
+      ).padded(const .fromLTRB(8, 0, 8, 8)),
+    );
+  }
+}
+
+class _TimeTrialEditor extends StatelessWidget {
+  const _TimeTrialEditor({
+    required this.block,
+    required this.onChanged,
+    required this.onRemoved,
+  });
+
+  final TimeTrialBlock block;
+  final ValueChanged<TimeTrialBlock> onChanged;
+  final VoidCallback? onRemoved;
+
+  @override
+  Widget build(BuildContext context) {
+    return _PartCard(
+      label: block.label(AppLocalizations.of(context)),
+      color: block.getColor(),
+      onRemoved: onRemoved,
+      child: TrialSettings(
+        distanceId: block.distanceId,
+        startMode: block.startMode,
+        defaultInterval: block.defaultInterval,
+        tone: context.tokens.colors.tone(block.getColor()),
+        onDistanceChanged: (distance) {
+          onChanged(block.withDistance(distance?.id));
+        },
+        onStartModeChanged: (mode) {
+          onChanged(block.copyWith(startMode: mode));
+        },
+        onDefaultIntervalChanged: (interval) {
+          onChanged(block.copyWith(defaultInterval: interval));
+        },
       ).padded(const .fromLTRB(8, 0, 8, 8)),
     );
   }
@@ -628,6 +670,7 @@ class _AddButton extends StatelessWidget {
           Work(90.s, id: id),
           Rest(90.s, id: id),
           RepetitionBlock(reps: 10, id: id),
+          TimeTrialBlock(id: id),
           WorkoutPartGroup(id: id, children: const []),
         ];
         final part = await showOptionPicker<WorkoutPart>(

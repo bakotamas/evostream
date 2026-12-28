@@ -114,6 +114,7 @@ class _PlayablePartContent extends StatelessWidget {
               RepetitionBlock(:final reps) => '${reps}x',
               SimpleWorkoutPart(:final duration) =>
                 duration?.formatSecondsOrMs() ?? '∞',
+              TimeTrialBlock _ => '∞',
             },
             style: typography.md.semiBold.c(Colors.white),
           ),

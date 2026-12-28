@@ -3,6 +3,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:evostream/models/person/person.dart';
 import 'package:evostream/models/session/weather.dart';
 import 'package:evostream/models/session/workout_session.dart';
+import 'package:evostream/models/trial/trial.dart';
 import 'package:evostream/models/trial/trial_distance.dart';
 import 'package:evostream/models/workout/workout.dart';
 import 'package:uuid/uuid.dart';
@@ -22,6 +23,11 @@ final workoutConverter = TypeConverter.json2<Workout>(
 final weatherConverter = TypeConverter.json2<Weather>(
   fromJson: (json) => Weather.fromJson(json! as Map<String, dynamic>),
   toJson: (weather) => weather.toJson(),
+);
+
+final jsonConverter = TypeConverter.json2<Map<String, dynamic>>(
+  fromJson: (json) => json! as Map<String, dynamic>,
+  toJson: (json) => json,
 );
 
 /// Milliseconds since the epoch: sorts as it is, and is the same everywhere.
@@ -126,6 +132,7 @@ class SessionProgress extends Table {
 
 /// A run of a time trial block. Synced as part of its session, like the
 /// tables below it.
+@DataClassName('TrialRunRow')
 class TrialRuns extends Table {
   late final id = integer().autoIncrement()();
   late final uuid = text().unique().clientDefault(() => const Uuid().v4())();
@@ -138,8 +145,8 @@ class TrialRuns extends Table {
   )();
 
   /// A copy of the distance, in JSON.
-  late final distance = text().nullable()();
-  late final startMode = text()();
+  late final distance = text().map(jsonConverter).nullable()();
+  late final startMode = textEnum<TrialStartMode>()();
   late final defaultIntervalMs = integer().nullable()();
   late final startedAt = integer().map(const TimeConverter()).nullable()();
 }
@@ -153,7 +160,7 @@ class TrialEntries extends Table {
   late final gapMs = integer().nullable()();
   late final offsetMs = integer()();
   late final finishMs = integer().nullable()();
-  late final status = text()();
+  late final status = textEnum<TrialEntryStatus>()();
 }
 
 class TrialEntryAthletes extends Table {

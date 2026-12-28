@@ -77,9 +77,12 @@ class EditableList<T> extends StatelessWidget {
 
 /// Opens the actions of a list item.
 class MoreButton extends StatelessWidget {
-  const MoreButton({required this.entries, super.key});
+  const MoreButton({required this.entries, this.tone, super.key});
 
   final List<ContextMenuEntry> entries;
+
+  /// Neutral by default.
+  final Tone? tone;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +90,7 @@ class MoreButton extends StatelessWidget {
       entries: entries,
       anchorBuilder: (context, openMenu) => Button.icon(
         icon: Icons.more_vert,
-        tone: context.tokens.colors.neutral,
+        tone: tone ?? context.tokens.colors.neutral,
         tooltip: AppLocalizations.of(context).more,
         onPressed: openMenu,
       ),

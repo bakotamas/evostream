@@ -6,6 +6,8 @@ import 'package:evostream/models/person/person.dart';
 import 'package:evostream/models/session/weather.dart';
 import 'package:evostream/models/session/weather_label.dart';
 import 'package:evostream/models/session/workout_session.dart';
+import 'package:evostream/models/trial/trial.dart';
+import 'package:evostream/models/trial/trial_results.dart';
 import 'package:evostream/models/workout/workout.dart';
 import 'package:evostream/models/workout/workout_screen.dart';
 import 'package:flutter/material.dart';
@@ -60,9 +62,14 @@ class _SessionScreenState extends State<SessionScreen> {
 
   bool _changed = false;
 
-  Future<(List<Person>, List<Person>)> _loadTeam() {
+  Future<(List<Person>, List<Person>, List<TrialRun>)> _load() {
     final data = context.data;
-    return (data.athletes.getAll(), data.coaches.getAll()).wait;
+    final id = widget.session.id;
+    return (
+      data.athletes.getAll(),
+      data.coaches.getAll(),
+      id == null ? Future.value(<TrialRun>[]) : data.trials.ofSession(id),
+    ).wait;
   }
 
   /// Gives the id of the saved session, or null when a field is not valid.
@@ -140,8 +147,8 @@ class _SessionScreenState extends State<SessionScreen> {
           body: SafeArea(
             top: false,
             child: AsyncView(
-              load: _loadTeam,
-              builder: (context, team) => Column(
+              load: _load,
+              builder: (context, loaded) => Column(
                 children: [
                   Expanded(
                     child: SingleChildScrollView(
@@ -150,8 +157,9 @@ class _SessionScreenState extends State<SessionScreen> {
                         key: _form,
                         onChanged: () => setState(() => _changed = true),
                         child: _buildFields(
-                          athletes: team.$1,
-                          coaches: team.$2,
+                          athletes: loaded.$1,
+                          coaches: loaded.$2,
+                          runs: loaded.$3,
                         ),
                       ),
                     ),
@@ -194,6 +202,7 @@ class _SessionScreenState extends State<SessionScreen> {
   Widget _buildFields({
     required List<Person> athletes,
     required List<Person> coaches,
+    required List<TrialRun> runs,
   }) {
     final l10n = AppLocalizations.of(context);
     final DesignTokens(:colors, :typography) = context.tokens;
@@ -204,6 +213,8 @@ class _SessionScreenState extends State<SessionScreen> {
       :finishedAt,
       :weather,
     ) = widget.session;
+    final startedRuns = runs.where((run) => run.startedAt != null);
+    final names = {for (final athlete in athletes) athlete.id: athlete.name};
 
     return Column(
       crossAxisAlignment: .stretch,
@@ -224,6 +235,10 @@ class _SessionScreenState extends State<SessionScreen> {
             initialValue: plannedAt,
             onSaved: (date) => _plannedAt = date,
           ),
+        if (startedRuns.isNotEmpty) ...[
+          Text(l10n.results, style: typography.titleSm.c(colors.onSurface)),
+          for (final run in startedRuns) TrialResults(run: run, names: names),
+        ],
         _PeopleField(
           label: l10n.athletes,
           emptyHelper: l10n.addOnTeamPage,

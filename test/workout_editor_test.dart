@@ -1,4 +1,5 @@
 import 'package:evostream/data/app_data.dart';
+import 'package:evostream/models/trial/trial.dart';
 import 'package:evostream/models/workout/workout.dart';
 import 'package:evostream/models/workout/workout_editor_screen.dart';
 import 'package:evostream/models/workout/workout_screen.dart';
@@ -76,6 +77,30 @@ void main() {
     expect(group.repeat, 2);
     expect(group.rest?.duration, 90.s);
     expect(group.children.single, isA<Work>());
+  });
+
+  testWidgets('a time trial gets a distance made on the way', (tester) async {
+    await pump(tester, const WorkoutEditorWidget());
+    await add(tester, 'Time trial');
+    await tester.tap(find.text('Not set'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New distance'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'Bay loop');
+    await tester.enterText(find.byType(TextField).at(1), '1850');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bay loop (1850 m)'), findsOneWidget);
+    expect(find.text('Default gap'), findsNothing);
+    await tester.tap(find.text('Handicap'));
+    await tester.pumpAndSettle();
+    expect(find.text('Default gap'), findsOneWidget);
+
+    final block = (await save(tester)).parts[1] as TimeTrialBlock;
+    final distances = await latest(tester, data.distances.watchAll());
+    expect(block.distanceId, distances.single.id);
+    expect(block.startMode, TrialStartMode.handicap);
+    expect(block.defaultInterval, 30.s);
   });
 
   testWidgets('a repetition block is edited and done', (tester) async {

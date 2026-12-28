@@ -19,4 +19,20 @@ class TrialDistance {
     this.meters,
     this.archived = false,
   });
+
+  /// The copy a run keeps, to go with the [id] stored next to it.
+  factory TrialDistance.fromJson(Map<String, dynamic> json, {int? id}) {
+    return TrialDistance(
+      id: id,
+      name: json['name'] as String,
+      description: json['description'] as String,
+      meters: json['meters'] as int?,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'description': description,
+    'meters': meters,
+  };
 }

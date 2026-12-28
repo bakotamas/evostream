@@ -206,6 +206,168 @@ abstract class AppLocalizations {
   /// **'{seconds} s / rep'**
   String tempoValue(int seconds);
 
+  /// No description provided for @timeTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Time trial'**
+  String get timeTrial;
+
+  /// No description provided for @distance.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get distance;
+
+  /// No description provided for @startMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get startMode;
+
+  /// No description provided for @massStart.
+  ///
+  /// In en, this message translates to:
+  /// **'All at once'**
+  String get massStart;
+
+  /// No description provided for @handicapStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Handicap'**
+  String get handicapStart;
+
+  /// No description provided for @defaultInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Default gap'**
+  String get defaultInterval;
+
+  /// No description provided for @customGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom gap'**
+  String get customGap;
+
+  /// No description provided for @gapDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Gap: {gap} (default)'**
+  String gapDefault(String gap);
+
+  /// No description provided for @gapCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Gap: {gap} (custom)'**
+  String gapCustom(String gap);
+
+  /// No description provided for @resetGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the default gap'**
+  String get resetGap;
+
+  /// No description provided for @joinBoat.
+  ///
+  /// In en, this message translates to:
+  /// **'Same boat with…'**
+  String get joinBoat;
+
+  /// No description provided for @splitBoat.
+  ///
+  /// In en, this message translates to:
+  /// **'Split the boat'**
+  String get splitBoat;
+
+  /// No description provided for @noStarters.
+  ///
+  /// In en, this message translates to:
+  /// **'No athletes to time'**
+  String get noStarters;
+
+  /// No description provided for @noStartersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick them in the session details.'**
+  String get noStartersHint;
+
+  /// No description provided for @startsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts in'**
+  String get startsIn;
+
+  /// No description provided for @didNotStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not start'**
+  String get didNotStart;
+
+  /// No description provided for @didNotFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not finish'**
+  String get didNotFinish;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @restartTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Start over'**
+  String get restartTrial;
+
+  /// No description provided for @restartTrialTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the time trial over?'**
+  String get restartTrialTitle;
+
+  /// No description provided for @restartTrialMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The times so far are lost.'**
+  String get restartTrialMessage;
+
+  /// No description provided for @leaveTrialTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the running time trial?'**
+  String get leaveTrialTitle;
+
+  /// No description provided for @leaveTrialMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The clock keeps going, you can come back to it.'**
+  String get leaveTrialMessage;
+
+  /// No description provided for @exitTrialMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The time trial is still running. If you continue later, the clock keeps going meanwhile. If you finish, those who have not arrived get no time.'**
+  String get exitTrialMessage;
+
+  /// No description provided for @leave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get leave;
+
+  /// No description provided for @results.
+  ///
+  /// In en, this message translates to:
+  /// **'Results'**
+  String get results;
+
+  /// No description provided for @noTime.
+  ///
+  /// In en, this message translates to:
+  /// **'No time'**
+  String get noTime;
+
   /// No description provided for @done.
   ///
   /// In en, this message translates to:
@@ -641,7 +803,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteSessionMessage.
   ///
   /// In en, this message translates to:
-  /// **'Its note and weather are lost too.'**
+  /// **'Its note, weather and times are lost too.'**
   String get deleteSessionMessage;
 
   /// No description provided for @finishWorkout.

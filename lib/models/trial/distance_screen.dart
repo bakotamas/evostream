@@ -5,7 +5,8 @@ import 'package:evostream/models/trial/trial_distance.dart';
 import 'package:flutter/material.dart';
 import 'package:splice_ui/splice_ui.dart';
 
-/// Edits [distance], or a new one without it.
+/// Edits [distance], or a new one without it. Pops with the id of the saved
+/// distance.
 class DistanceScreen extends StatefulWidget {
   const DistanceScreen({this.distance, super.key});
 
@@ -20,10 +21,12 @@ class _DistanceScreenState extends State<DistanceScreen> {
   late String _description;
   late int? _meters;
 
+  late int _savedId;
+
   bool _changed = false;
 
-  Future<void> _save() {
-    return context.data.distances.save(
+  Future<void> _save() async {
+    _savedId = await context.data.distances.save(
       TrialDistance(
         id: widget.distance?.id,
         name: _name,
@@ -48,7 +51,7 @@ class _DistanceScreenState extends State<DistanceScreen> {
             child: SubmitForm(
               onChanged: () => setState(() => _changed = true),
               onSubmit: _save,
-              onSucceeded: Navigator.of(context).pop,
+              onSucceeded: () => Navigator.of(context).pop(_savedId),
               feedbackDuration: .zero,
               child: Column(
                 spacing: 16,

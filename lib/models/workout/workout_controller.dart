@@ -42,6 +42,10 @@ class WorkoutController {
   /// The rounds the current step is in, from the outermost group inwards.
   List<WorkoutRound> get path => currentStep?.path ?? const [];
 
+  /// How many times the current part came before in the workout.
+  int get occurrence =>
+      steps.take(_index).where((step) => step.part.id == current?.id).length;
+
   Timer? _timer;
   DateTime? _lastTick;
   int? _lastBeepSecond;
@@ -169,6 +173,9 @@ class WorkoutController {
         _sounds.endBeep();
       case Finish _:
         _sounds.finishBeep();
+      case TimeTrialBlock _:
+        // Not a start yet, only the end of what was before.
+        _sounds.beep();
       case Prepare _:
         break;
     }

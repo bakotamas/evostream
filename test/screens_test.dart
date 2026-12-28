@@ -2,6 +2,7 @@ import 'package:evostream/data/app_data.dart';
 import 'package:evostream/models/session/session_screen.dart';
 import 'package:evostream/models/session/weather.dart';
 import 'package:evostream/models/session/workout_session.dart';
+import 'package:evostream/models/trial/trial.dart';
 import 'package:evostream/models/workout/workout.dart';
 import 'package:evostream/models/workout/workout_screen.dart';
 import 'package:evostream/screens/home_screen.dart';
@@ -199,6 +200,153 @@ void main() {
     final session = (await sessionsOf(tester, data)).single;
     expect(session.status, SessionStatus.finished);
     expect(session.note, 'Good pace');
+  });
+
+  testWidgets('a time trial is set up, measured and continued', (tester) async {
+    final data = memoryData();
+    final athletes = [
+      for (final name in ['Anna', 'Bence', 'Csaba', 'Dora'])
+        await data.athletes.add(name),
+    ];
+    final id = await data.sessions.save(
+      WorkoutSession(
+        workout: const Workout(
+          name: 'Trials',
+          parts: [TimeTrialBlock(id: 1), Finish(null, id: 2)],
+        ),
+        athleteIds: athletes,
+      ),
+    );
+    await data.sessions.start(id);
+    await pumpApp(tester, const HomeScreen(), data: data);
+
+    Future<TrialRun> stored() async {
+      late TrialRun run;
+      data.trials.ofSession(id).then((runs) => run = runs.single);
+      await tester.pump();
+      return run;
+    }
+
+    Button button(IconData icon) => tester.widget<Button>(
+      find.ancestor(of: find.byIcon(icon), matching: find.byType(Button)),
+    );
+
+    await tester.tap(find.text('Continue'));
+    await pumpPage(tester);
+    expect(find.text('Anna'), findsOneWidget);
+
+    // Bence and Dora share a boat, Csaba starts two minutes after them.
+    await tester.tap(find.text('Handicap'));
+    await pumpPage(tester);
+    await tester.tap(find.byTooltip('More').at(1));
+    await pumpPage(tester);
+    await tester.tap(find.text('Same boat with…'));
+    await pumpPage(tester);
+    await tester.tap(find.text('Dora').last);
+    await tester.tap(find.text('OK'));
+    await pumpPage(tester);
+    expect(find.text('Bence + Dora'), findsOneWidget);
+    await tester.tap(find.text('Csaba'));
+    await pumpPage(tester);
+    final minutes = find.byType(TextField).at(2);
+    await tester.enterText(minutes, '2');
+    await tester.enterText(find.byType(TextField).at(3), '0');
+    await tester.tap(find.text('OK'));
+    await pumpPage(tester);
+    expect(find.text('Gap: 0:30 (default)'), findsOneWidget);
+    expect(find.text('Gap: 2:00 (custom)'), findsOneWidget);
+    expect(find.text('2:30'), findsOneWidget);
+
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    expect(find.text('Starts in 0:05'), findsOneWidget);
+    expect(button(Icons.pause).onPressed, isNull);
+    expect(button(Icons.menu).onPressed, isNull);
+
+    // The time counts from the touch, not from when the finger leaves.
+    await tester.pump(65.s);
+    final touch = await tester.startGesture(
+      tester.getCenter(find.text('Anna')),
+    );
+    await tester.pump(3.s);
+    await touch.up();
+    await tester.pump();
+    expect(find.text('1. 1:00.00'), findsOneWidget);
+    expect(find.text('0:33.0'), findsOneWidget);
+
+    // Moving on needs a confirmation.
+    await tester.tap(find.byIcon(Icons.skip_next));
+    await pumpPage(tester);
+    expect(find.text('Leave the running time trial?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await pumpPage(tester);
+    expect(find.text('Bence + Dora'), findsOneWidget);
+
+    // So does the back button. The clocks go on while the page is closed.
+    await tester.binding.handlePopRoute();
+    await pumpPage(tester);
+    await tester.tap(find.text('Continue later'));
+    await tester.pumpAndSettle();
+    expect((await stored()).entries.first.finish, 60.s);
+    await tester.pump(5.m);
+    await tester.tap(find.text('Continue'));
+    await pumpPage(tester);
+    expect(find.text('1. 1:00.00'), findsOneWidget);
+
+    await tester.tap(find.text('Csaba'));
+    await tester.pump(2.s);
+    await tester.tap(find.byTooltip('More').last);
+    await pumpPage(tester);
+    await tester.tap(find.text('Did not finish'));
+    await pumpPage(tester);
+    await tester.tap(find.text('Bence + Dora'));
+    await pumpPage(tester);
+
+    expect(find.text('1.'), findsOneWidget);
+    expect(find.text('2.'), findsOneWidget);
+    expect(find.text('Did not finish'), findsOneWidget);
+    final run = await stored();
+    expect(run.isOver, isTrue);
+    expect(run.entries[1].athleteIds, [athletes[1], athletes[3]]);
+    expect(run.entries[2].status, TrialEntryStatus.didNotFinish);
+
+    await tester.tap(find.text('Next'));
+    await pumpPage(tester);
+    expect(find.text('FINISH'), findsOneWidget);
+    await tester.tap(find.text('Exit'));
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Trials'));
+    expect(find.text('Results'), findsOneWidget);
+    expect(find.text('1:00.00'), findsOneWidget);
+  });
+
+  testWidgets('athletes picked during the workout get on the start list', (
+    tester,
+  ) async {
+    final data = memoryData();
+    await data.athletes.add('Anna');
+    final id = await data.sessions.save(
+      const WorkoutSession(
+        workout: Workout(name: 'Trials', parts: [TimeTrialBlock(id: 1)]),
+      ),
+    );
+    await data.sessions.start(id);
+    await pumpApp(tester, const HomeScreen(), data: data);
+    await tester.tap(find.text('Continue'));
+    await pumpPage(tester);
+    expect(find.text('No athletes to time'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Session details'));
+    await pumpPage(tester);
+    await tester.tap(find.byType(MultiSelectField<int>).first);
+    await pumpPage(tester);
+    await tester.tap(find.text('Anna'));
+    await tester.tap(find.text('OK'));
+    await pumpPage(tester);
+    await tester.tap(find.text('Save'));
+    await pumpPage(tester);
+    expect(find.text('No athletes to time'), findsNothing);
+    expect(find.text('Anna'), findsOneWidget);
   });
 
   testWidgets('a session can be finished early, and deleted', (tester) async {

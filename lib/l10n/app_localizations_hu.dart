@@ -66,6 +66,92 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String get timeTrial => 'Időmérő';
+
+  @override
+  String get distance => 'Táv';
+
+  @override
+  String get startMode => 'Rajt';
+
+  @override
+  String get massStart => 'Egyszerre';
+
+  @override
+  String get handicapStart => 'Hendikep';
+
+  @override
+  String get defaultInterval => 'Alap időköz';
+
+  @override
+  String get customGap => 'Egyedi időköz';
+
+  @override
+  String gapDefault(String gap) {
+    return 'Időköz: $gap (alap)';
+  }
+
+  @override
+  String gapCustom(String gap) {
+    return 'Időköz: $gap (egyedi)';
+  }
+
+  @override
+  String get resetGap => 'Vissza az alap időközre';
+
+  @override
+  String get joinBoat => 'Közös hajóba…';
+
+  @override
+  String get splitBoat => 'Hajó szétbontása';
+
+  @override
+  String get noStarters => 'Nincs kit mérni';
+
+  @override
+  String get noStartersHint => 'Az edzés adatainál választhatsz résztvevőket.';
+
+  @override
+  String get startsIn => 'Rajtig';
+
+  @override
+  String get didNotStart => 'Nem indult';
+
+  @override
+  String get didNotFinish => 'Feladta';
+
+  @override
+  String get undo => 'Visszavonás';
+
+  @override
+  String get restartTrial => 'Újrakezdés';
+
+  @override
+  String get restartTrialTitle => 'Újrakezded az időmérést?';
+
+  @override
+  String get restartTrialMessage => 'Az eddigi idők elvesznek.';
+
+  @override
+  String get leaveTrialTitle => 'Továbblépsz a futó mérésről?';
+
+  @override
+  String get leaveTrialMessage => 'Az óra tovább megy, visszaléphetsz hozzá.';
+
+  @override
+  String get exitTrialMessage =>
+      'Az időmérés még tart. Ha később folytatod, az óra közben is megy. Ha befejezed, aki még nem ért be, nem kap időt.';
+
+  @override
+  String get leave => 'Továbblépés';
+
+  @override
+  String get results => 'Eredmények';
+
+  @override
+  String get noTime => 'Nincs idő';
+
+  @override
   String get done => 'Kész';
 
   @override
@@ -297,7 +383,8 @@ class AppLocalizationsHu extends AppLocalizations {
   String get deleteSession => 'Törlöd az edzést?';
 
   @override
-  String get deleteSessionMessage => 'A jegyzet és az időjárás is elvész.';
+  String get deleteSessionMessage =>
+      'A jegyzet, az időjárás és az időeredmények is elvesznek.';
 
   @override
   String get finishWorkout => 'Befejezés';

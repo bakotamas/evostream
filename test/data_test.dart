@@ -6,7 +6,9 @@ import 'package:evostream/data/database.dart';
 import 'package:evostream/models/session/session_recorder.dart';
 import 'package:evostream/models/session/weather.dart';
 import 'package:evostream/models/session/workout_session.dart';
+import 'package:evostream/models/trial/trial.dart';
 import 'package:evostream/models/trial/trial_distance.dart';
+import 'package:evostream/models/trial/trial_setup.dart';
 import 'package:evostream/models/workout/workout.dart';
 import 'package:evostream/models/workout/workout_controller.dart';
 import 'package:evostream/utils/integer_extension.dart';
@@ -192,6 +194,128 @@ void main() {
     expect(progress!.step, 2);
     expect(progress.elapsed, 1500.ms);
     expect((await rowOf('sessions', id)).read<int>('version'), 1);
+  });
+
+  group('time trials', () {
+    const block = TimeTrialBlock(id: 5, startMode: .handicap);
+    const trials = Workout(name: 'Trials', parts: [block]);
+    late int sessionId;
+    late List<int> athletes;
+
+    setUp(() async {
+      athletes = [
+        for (final name in ['Anna', 'Bence', 'Csaba'])
+          await data.athletes.add(name),
+      ];
+      sessionId = await data.sessions.save(
+        WorkoutSession(workout: trials, athleteIds: athletes),
+      );
+    });
+
+    Future<TrialRun> open(int round, {TimeTrialBlock block = block}) =>
+        trialRunOf(data, sessionId: sessionId, block: block, round: round);
+
+    test('a run is saved and changed along with its session', () async {
+      final distanceId = await data.distances.save(
+        const TrialDistance(name: 'Bay loop', meters: 1850),
+      );
+      final run = await open(0, block: block.withDistance(distanceId));
+      expect(run.distance!.name, 'Bay loop');
+      run.entries[1].gap = 2.m;
+      // Not awaited, as while measuring.
+      final first = data.trials.save(sessionId, run);
+      run.startedAt = DateTime(2027, 1, 2, 16);
+      run.entries[0].finish = 61230.ms;
+      run.entries[2].status = .didNotStart;
+      await (first, data.trials.save(sessionId, run)).wait;
+      await data.distances.save(
+        TrialDistance(id: distanceId, name: 'Renamed'),
+      );
+
+      final saved = (await data.trials.ofSession(sessionId)).single;
+      expect(saved.id, run.id);
+      expect(saved.startedAt, run.startedAt);
+      expect(saved.startMode, TrialStartMode.handicap);
+      expect(saved.defaultInterval, 30.s);
+      expect(saved.distance!.id, distanceId);
+      expect(saved.distance!.name, 'Bay loop');
+      expect(saved.distance!.meters, 1850);
+      expect(
+        [for (final entry in saved.entries) entry.athleteIds.single],
+        athletes,
+      );
+      expect(saved.entries[0].finish, 61230.ms);
+      expect(saved.entries[1].gap, 2.m);
+      expect(saved.entries[2].status, TrialEntryStatus.didNotStart);
+      expect(
+        (await rowOf('trial_entries', saved.entries[2].id!)).read<int>(
+          'offset_ms',
+        ),
+        150000,
+      );
+      expect((await rowOf('sessions', sessionId)).read<int>('version'), 3);
+    });
+
+    test('an entry keeps its row while others are joined', () async {
+      final run = await open(0);
+      await data.trials.save(sessionId, run);
+      final ids = [for (final entry in run.entries) entry.id];
+      final uuid = (await rowOf(
+        'trial_entries',
+        ids[0]!,
+      )).read<String>('uuid');
+      run.entries[0].athleteIds = [athletes[0], athletes[2]];
+      run.entries.removeAt(2);
+      await data.trials.save(sessionId, run);
+
+      final saved = (await data.trials.ofSession(sessionId)).single;
+      expect([for (final entry in saved.entries) entry.id], ids.take(2));
+      expect(saved.entries[0].athleteIds, [athletes[0], athletes[2]]);
+      expect(
+        (await rowOf('trial_entries', ids[0]!)).read<String>('uuid'),
+        uuid,
+      );
+    });
+
+    test('the next run is offered the boats of the one before', () async {
+      final first = await open(0);
+      first
+        ..startMode = .mass
+        ..defaultInterval = 20.s
+        ..distance = const TrialDistance(name: 'Lap')
+        ..startedAt = DateTime(2027);
+      first.entries
+        ..insert(0, first.entries.removeAt(2))
+        ..[1].gap = 45.s
+        ..[1].finish = 90.s;
+      await data.trials.save(sessionId, first);
+
+      final next = await open(1);
+      expect(next.id, isNull);
+      expect(next.startedAt, isNull);
+      expect(next.startMode, TrialStartMode.mass);
+      expect(next.defaultInterval, 20.s);
+      expect(next.distance!.name, 'Lap');
+      expect(
+        [for (final entry in next.entries) entry.athleteIds.single],
+        [athletes[2], athletes[0], athletes[1]],
+      );
+      expect(next.entries[1].gap, 45.s);
+      expect(next.entries[1].finish, isNull);
+
+      // Another block brings its own settings.
+      final other = await open(0, block: const TimeTrialBlock(id: 6));
+      expect(other.defaultInterval, 30.s);
+      expect(other.distance, isNull);
+      expect(other.entries.first.athleteIds, [athletes[2]]);
+
+      // The one started is opened as it is, whoever is there by now.
+      await data.sessions.save(
+        WorkoutSession(id: sessionId, workout: trials),
+      );
+      expect((await open(0)).entries, hasLength(3));
+      expect((await open(1)).entries, isEmpty);
+    });
   });
 
   group('SessionRecorder', () {

@@ -10,6 +10,9 @@ class SilentSounds implements SoundService {
   Future<void> startBeep() async => played.add('start');
 
   @override
+  Future<void> goBeep() async => played.add('go');
+
+  @override
   Future<void> endBeep() async => played.add('end');
 
   @override

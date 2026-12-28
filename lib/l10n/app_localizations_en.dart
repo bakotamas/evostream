@@ -66,6 +66,93 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get timeTrial => 'Time trial';
+
+  @override
+  String get distance => 'Distance';
+
+  @override
+  String get startMode => 'Start';
+
+  @override
+  String get massStart => 'All at once';
+
+  @override
+  String get handicapStart => 'Handicap';
+
+  @override
+  String get defaultInterval => 'Default gap';
+
+  @override
+  String get customGap => 'Custom gap';
+
+  @override
+  String gapDefault(String gap) {
+    return 'Gap: $gap (default)';
+  }
+
+  @override
+  String gapCustom(String gap) {
+    return 'Gap: $gap (custom)';
+  }
+
+  @override
+  String get resetGap => 'Back to the default gap';
+
+  @override
+  String get joinBoat => 'Same boat with…';
+
+  @override
+  String get splitBoat => 'Split the boat';
+
+  @override
+  String get noStarters => 'No athletes to time';
+
+  @override
+  String get noStartersHint => 'Pick them in the session details.';
+
+  @override
+  String get startsIn => 'Starts in';
+
+  @override
+  String get didNotStart => 'Did not start';
+
+  @override
+  String get didNotFinish => 'Did not finish';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get restartTrial => 'Start over';
+
+  @override
+  String get restartTrialTitle => 'Start the time trial over?';
+
+  @override
+  String get restartTrialMessage => 'The times so far are lost.';
+
+  @override
+  String get leaveTrialTitle => 'Leave the running time trial?';
+
+  @override
+  String get leaveTrialMessage =>
+      'The clock keeps going, you can come back to it.';
+
+  @override
+  String get exitTrialMessage =>
+      'The time trial is still running. If you continue later, the clock keeps going meanwhile. If you finish, those who have not arrived get no time.';
+
+  @override
+  String get leave => 'Leave';
+
+  @override
+  String get results => 'Results';
+
+  @override
+  String get noTime => 'No time';
+
+  @override
   String get done => 'Done';
 
   @override
@@ -304,7 +391,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteSession => 'Delete the session?';
 
   @override
-  String get deleteSessionMessage => 'Its note and weather are lost too.';
+  String get deleteSessionMessage =>
+      'Its note, weather and times are lost too.';
 
   @override
   String get finishWorkout => 'Finish';

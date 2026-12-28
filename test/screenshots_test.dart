@@ -10,6 +10,8 @@ import 'package:evostream/l10n/app_localizations.dart';
 import 'package:evostream/main.dart';
 import 'package:evostream/models/session/weather.dart';
 import 'package:evostream/models/session/workout_session.dart';
+import 'package:evostream/models/trial/trial.dart';
+import 'package:evostream/models/trial/trial_distance.dart';
 import 'package:evostream/models/workout/workout.dart';
 import 'package:evostream/models/workout/workout_editor_screen.dart';
 import 'package:evostream/models/workout/workout_screen.dart';
@@ -82,6 +84,45 @@ void main() {
         await tester.tap(find.byTooltip('Exit workout'));
         await tester.pumpAndSettle();
       },
+    );
+    for (final (name, waited, stops) in [
+      ('13_trial_start_list', null, 0),
+      ('14_trial_clocks', 80.s, 2),
+      ('15_trial_results', 200.s, 5),
+    ]) {
+      _screenshot(
+        name,
+        home: const HomeScreen(),
+        seed: _seedTrial,
+        beforeScreenshot: (tester) async {
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Continue'));
+          await pumpPage(tester);
+          if (waited == null) return;
+          await tester.tap(find.text('Start'));
+          await tester.pump(waited);
+          for (final athlete in _trialTeam.take(stops)) {
+            await tester.tap(find.textContaining(athlete).first);
+            await tester.pump(1730.ms);
+          }
+          await tester.pump();
+        },
+      );
+    }
+    _screenshot(
+      '16_trial_editor',
+      home: const WorkoutEditorWidget(
+        plan: Workout(
+          id: 1,
+          name: 'Bay loop trials',
+          parts: [
+            Prepare(Duration(seconds: 5), id: 1),
+            TimeTrialBlock(id: 3, distanceId: 1, startMode: .handicap),
+            Finish(null, id: 2),
+          ],
+        ),
+      ),
+      seed: _seedTrial,
     );
     _screenshot(
       '2_editor',
@@ -190,6 +231,35 @@ void main() {
       },
     );
   });
+}
+
+const _trialTeam = ['Anna Kiss', 'Bence Nagy', 'Csaba Tóth', 'Dóra', 'Emma'];
+
+/// A running session that is at a time trial with a handicap.
+Future<void> _seedTrial(AppData data) async {
+  final athletes = [
+    for (final name in [..._trialTeam.take(3), 'Dóra Szabó', 'Emma Varga'])
+      await data.athletes.add(name),
+  ];
+  final distance = await data.distances.save(
+    const TrialDistance(name: 'Bay loop', meters: 1850),
+  );
+  final id = await data.sessions.save(
+    WorkoutSession(
+      workout: Workout(
+        name: 'Trials',
+        parts: [
+          TimeTrialBlock(
+            id: 1,
+            distanceId: distance,
+            startMode: TrialStartMode.handicap,
+          ),
+        ],
+      ),
+      athleteIds: athletes,
+    ),
+  );
+  await data.sessions.start(id);
 }
 
 /// A small team, with a session past, one left halfway and one to come.

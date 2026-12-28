@@ -1,3 +1,4 @@
+import 'package:evostream/models/trial/trial.dart';
 import 'package:flutter/material.dart';
 
 class Workout {
@@ -51,6 +52,14 @@ sealed class WorkoutPart {
           _ => null,
         },
         note: json['note'] as String,
+      ),
+      'timeTrial' => TimeTrialBlock(
+        id: id,
+        distanceId: json['distanceId'] as int?,
+        startMode: TrialStartMode.values.byName(json['startMode'] as String),
+        defaultInterval: Duration(
+          milliseconds: json['defaultIntervalMs'] as int,
+        ),
       ),
       'group' => WorkoutPartGroup(
         id: id,
@@ -209,6 +218,59 @@ class RepetitionBlock extends PlayablePart {
     'reps': reps,
     'tempoMs': tempo?.inMilliseconds,
     'note': note,
+  };
+}
+
+/// A run on time, against each other. Lasts until the user moves on.
+class TimeTrialBlock extends PlayablePart {
+  /// Null leaves the distance to be picked before the start, or not at all.
+  final int? distanceId;
+  final TrialStartMode startMode;
+
+  /// The time between two starts in a handicap.
+  final Duration defaultInterval;
+
+  const TimeTrialBlock({
+    this.distanceId,
+    this.startMode = TrialStartMode.mass,
+    this.defaultInterval = const Duration(seconds: 30),
+    super.id,
+  });
+
+  @override
+  Duration? get duration => null;
+
+  @override
+  Color getColor() => Colors.lime.shade400;
+
+  TimeTrialBlock copyWith({
+    TrialStartMode? startMode,
+    Duration? defaultInterval,
+  }) {
+    return TimeTrialBlock(
+      id: id,
+      distanceId: distanceId,
+      startMode: startMode ?? this.startMode,
+      defaultInterval: defaultInterval ?? this.defaultInterval,
+    );
+  }
+
+  TimeTrialBlock withDistance(int? distanceId) {
+    return TimeTrialBlock(
+      id: id,
+      distanceId: distanceId,
+      startMode: startMode,
+      defaultInterval: defaultInterval,
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'type': 'timeTrial',
+    'id': id,
+    'distanceId': distanceId,
+    'startMode': startMode.name,
+    'defaultIntervalMs': defaultInterval.inMilliseconds,
   };
 }
 

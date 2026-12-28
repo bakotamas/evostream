@@ -2979,7 +2979,7 @@ class SessionProgressCompanion extends UpdateCompanion<ProgressRow> {
 }
 
 class $TrialRunsTable extends TrialRuns
-    with TableInfo<$TrialRunsTable, TrialRun> {
+    with TableInfo<$TrialRunsTable, TrialRunRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -3054,28 +3054,24 @@ class $TrialRunsTable extends TrialRuns
       'REFERENCES trial_distances (id)',
     ),
   );
-  static const VerificationMeta _distanceMeta = const VerificationMeta(
-    'distance',
-  );
   @override
-  late final GeneratedColumn<String> distance = GeneratedColumn<String>(
+  late final GeneratedColumnWithTypeConverter<Map<String, dynamic>?, String>
+  distance = GeneratedColumn<String>(
     'distance',
     aliasedName,
     true,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-  );
-  static const VerificationMeta _startModeMeta = const VerificationMeta(
-    'startMode',
-  );
+  ).withConverter<Map<String, dynamic>?>($TrialRunsTable.$converterdistancen);
   @override
-  late final GeneratedColumn<String> startMode = GeneratedColumn<String>(
+  late final GeneratedColumnWithTypeConverter<TrialStartMode, String>
+  startMode = GeneratedColumn<String>(
     'start_mode',
     aliasedName,
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-  );
+  ).withConverter<TrialStartMode>($TrialRunsTable.$converterstartMode);
   static const VerificationMeta _defaultIntervalMsMeta = const VerificationMeta(
     'defaultIntervalMs',
   );
@@ -3116,7 +3112,7 @@ class $TrialRunsTable extends TrialRuns
   static const String $name = 'trial_runs';
   @override
   VerificationContext validateIntegrity(
-    Insertable<TrialRun> instance, {
+    Insertable<TrialRunRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -3160,20 +3156,6 @@ class $TrialRunsTable extends TrialRuns
         distanceId.isAcceptableOrUnknown(data['distance_id']!, _distanceIdMeta),
       );
     }
-    if (data.containsKey('distance')) {
-      context.handle(
-        _distanceMeta,
-        distance.isAcceptableOrUnknown(data['distance']!, _distanceMeta),
-      );
-    }
-    if (data.containsKey('start_mode')) {
-      context.handle(
-        _startModeMeta,
-        startMode.isAcceptableOrUnknown(data['start_mode']!, _startModeMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_startModeMeta);
-    }
     if (data.containsKey('default_interval_ms')) {
       context.handle(
         _defaultIntervalMsMeta,
@@ -3189,9 +3171,9 @@ class $TrialRunsTable extends TrialRuns
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  TrialRun map(Map<String, dynamic> data, {String? tablePrefix}) {
+  TrialRunRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return TrialRun(
+    return TrialRunRow(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -3216,14 +3198,18 @@ class $TrialRunsTable extends TrialRuns
         DriftSqlType.int,
         data['${effectivePrefix}distance_id'],
       ),
-      distance: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}distance'],
+      distance: $TrialRunsTable.$converterdistancen.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}distance'],
+        ),
       ),
-      startMode: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}start_mode'],
-      )!,
+      startMode: $TrialRunsTable.$converterstartMode.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}start_mode'],
+        )!,
+      ),
       defaultIntervalMs: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}default_interval_ms'],
@@ -3242,13 +3228,21 @@ class $TrialRunsTable extends TrialRuns
     return $TrialRunsTable(attachedDatabase, alias);
   }
 
+  static JsonTypeConverter2<Map<String, dynamic>, String, Object?>
+  $converterdistance = jsonConverter;
+  static JsonTypeConverter2<Map<String, dynamic>?, String?, Object?>
+  $converterdistancen = JsonTypeConverter2.asNullable($converterdistance);
+  static JsonTypeConverter2<TrialStartMode, String, String>
+  $converterstartMode = const EnumNameConverter<TrialStartMode>(
+    TrialStartMode.values,
+  );
   static TypeConverter<DateTime, int> $converterstartedAt =
       const TimeConverter();
   static TypeConverter<DateTime?, int?> $converterstartedAtn =
       NullAwareTypeConverter.wrap($converterstartedAt);
 }
 
-class TrialRun extends DataClass implements Insertable<TrialRun> {
+class TrialRunRow extends DataClass implements Insertable<TrialRunRow> {
   final int id;
   final String uuid;
   final int sessionId;
@@ -3257,11 +3251,11 @@ class TrialRun extends DataClass implements Insertable<TrialRun> {
   final int? distanceId;
 
   /// A copy of the distance, in JSON.
-  final String? distance;
-  final String startMode;
+  final Map<String, dynamic>? distance;
+  final TrialStartMode startMode;
   final int? defaultIntervalMs;
   final DateTime? startedAt;
-  const TrialRun({
+  const TrialRunRow({
     required this.id,
     required this.uuid,
     required this.sessionId,
@@ -3285,9 +3279,15 @@ class TrialRun extends DataClass implements Insertable<TrialRun> {
       map['distance_id'] = Variable<int>(distanceId);
     }
     if (!nullToAbsent || distance != null) {
-      map['distance'] = Variable<String>(distance);
+      map['distance'] = Variable<String>(
+        $TrialRunsTable.$converterdistancen.toSql(distance),
+      );
     }
-    map['start_mode'] = Variable<String>(startMode);
+    {
+      map['start_mode'] = Variable<String>(
+        $TrialRunsTable.$converterstartMode.toSql(startMode),
+      );
+    }
     if (!nullToAbsent || defaultIntervalMs != null) {
       map['default_interval_ms'] = Variable<int>(defaultIntervalMs);
     }
@@ -3322,20 +3322,24 @@ class TrialRun extends DataClass implements Insertable<TrialRun> {
     );
   }
 
-  factory TrialRun.fromJson(
+  factory TrialRunRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return TrialRun(
+    return TrialRunRow(
       id: serializer.fromJson<int>(json['id']),
       uuid: serializer.fromJson<String>(json['uuid']),
       sessionId: serializer.fromJson<int>(json['sessionId']),
       partId: serializer.fromJson<int>(json['partId']),
       round: serializer.fromJson<int>(json['round']),
       distanceId: serializer.fromJson<int?>(json['distanceId']),
-      distance: serializer.fromJson<String?>(json['distance']),
-      startMode: serializer.fromJson<String>(json['startMode']),
+      distance: $TrialRunsTable.$converterdistancen.fromJson(
+        serializer.fromJson<Object?>(json['distance']),
+      ),
+      startMode: $TrialRunsTable.$converterstartMode.fromJson(
+        serializer.fromJson<String>(json['startMode']),
+      ),
       defaultIntervalMs: serializer.fromJson<int?>(json['defaultIntervalMs']),
       startedAt: serializer.fromJson<DateTime?>(json['startedAt']),
     );
@@ -3350,25 +3354,29 @@ class TrialRun extends DataClass implements Insertable<TrialRun> {
       'partId': serializer.toJson<int>(partId),
       'round': serializer.toJson<int>(round),
       'distanceId': serializer.toJson<int?>(distanceId),
-      'distance': serializer.toJson<String?>(distance),
-      'startMode': serializer.toJson<String>(startMode),
+      'distance': serializer.toJson<Object?>(
+        $TrialRunsTable.$converterdistancen.toJson(distance),
+      ),
+      'startMode': serializer.toJson<String>(
+        $TrialRunsTable.$converterstartMode.toJson(startMode),
+      ),
       'defaultIntervalMs': serializer.toJson<int?>(defaultIntervalMs),
       'startedAt': serializer.toJson<DateTime?>(startedAt),
     };
   }
 
-  TrialRun copyWith({
+  TrialRunRow copyWith({
     int? id,
     String? uuid,
     int? sessionId,
     int? partId,
     int? round,
     Value<int?> distanceId = const Value.absent(),
-    Value<String?> distance = const Value.absent(),
-    String? startMode,
+    Value<Map<String, dynamic>?> distance = const Value.absent(),
+    TrialStartMode? startMode,
     Value<int?> defaultIntervalMs = const Value.absent(),
     Value<DateTime?> startedAt = const Value.absent(),
-  }) => TrialRun(
+  }) => TrialRunRow(
     id: id ?? this.id,
     uuid: uuid ?? this.uuid,
     sessionId: sessionId ?? this.sessionId,
@@ -3382,8 +3390,8 @@ class TrialRun extends DataClass implements Insertable<TrialRun> {
         : this.defaultIntervalMs,
     startedAt: startedAt.present ? startedAt.value : this.startedAt,
   );
-  TrialRun copyWithCompanion(TrialRunsCompanion data) {
-    return TrialRun(
+  TrialRunRow copyWithCompanion(TrialRunsCompanion data) {
+    return TrialRunRow(
       id: data.id.present ? data.id.value : this.id,
       uuid: data.uuid.present ? data.uuid.value : this.uuid,
       sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
@@ -3403,7 +3411,7 @@ class TrialRun extends DataClass implements Insertable<TrialRun> {
 
   @override
   String toString() {
-    return (StringBuffer('TrialRun(')
+    return (StringBuffer('TrialRunRow(')
           ..write('id: $id, ')
           ..write('uuid: $uuid, ')
           ..write('sessionId: $sessionId, ')
@@ -3434,7 +3442,7 @@ class TrialRun extends DataClass implements Insertable<TrialRun> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is TrialRun &&
+      (other is TrialRunRow &&
           other.id == this.id &&
           other.uuid == this.uuid &&
           other.sessionId == this.sessionId &&
@@ -3447,15 +3455,15 @@ class TrialRun extends DataClass implements Insertable<TrialRun> {
           other.startedAt == this.startedAt);
 }
 
-class TrialRunsCompanion extends UpdateCompanion<TrialRun> {
+class TrialRunsCompanion extends UpdateCompanion<TrialRunRow> {
   final Value<int> id;
   final Value<String> uuid;
   final Value<int> sessionId;
   final Value<int> partId;
   final Value<int> round;
   final Value<int?> distanceId;
-  final Value<String?> distance;
-  final Value<String> startMode;
+  final Value<Map<String, dynamic>?> distance;
+  final Value<TrialStartMode> startMode;
   final Value<int?> defaultIntervalMs;
   final Value<DateTime?> startedAt;
   const TrialRunsCompanion({
@@ -3478,14 +3486,14 @@ class TrialRunsCompanion extends UpdateCompanion<TrialRun> {
     required int round,
     this.distanceId = const Value.absent(),
     this.distance = const Value.absent(),
-    required String startMode,
+    required TrialStartMode startMode,
     this.defaultIntervalMs = const Value.absent(),
     this.startedAt = const Value.absent(),
   }) : sessionId = Value(sessionId),
        partId = Value(partId),
        round = Value(round),
        startMode = Value(startMode);
-  static Insertable<TrialRun> custom({
+  static Insertable<TrialRunRow> custom({
     Expression<int>? id,
     Expression<String>? uuid,
     Expression<int>? sessionId,
@@ -3518,8 +3526,8 @@ class TrialRunsCompanion extends UpdateCompanion<TrialRun> {
     Value<int>? partId,
     Value<int>? round,
     Value<int?>? distanceId,
-    Value<String?>? distance,
-    Value<String>? startMode,
+    Value<Map<String, dynamic>?>? distance,
+    Value<TrialStartMode>? startMode,
     Value<int?>? defaultIntervalMs,
     Value<DateTime?>? startedAt,
   }) {
@@ -3559,10 +3567,14 @@ class TrialRunsCompanion extends UpdateCompanion<TrialRun> {
       map['distance_id'] = Variable<int>(distanceId.value);
     }
     if (distance.present) {
-      map['distance'] = Variable<String>(distance.value);
+      map['distance'] = Variable<String>(
+        $TrialRunsTable.$converterdistancen.toSql(distance.value),
+      );
     }
     if (startMode.present) {
-      map['start_mode'] = Variable<String>(startMode.value);
+      map['start_mode'] = Variable<String>(
+        $TrialRunsTable.$converterstartMode.toSql(startMode.value),
+      );
     }
     if (defaultIntervalMs.present) {
       map['default_interval_ms'] = Variable<int>(defaultIntervalMs.value);
@@ -3677,15 +3689,15 @@ class $TrialEntriesTable extends TrialEntries
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
-  late final GeneratedColumn<String> status = GeneratedColumn<String>(
-    'status',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumnWithTypeConverter<TrialEntryStatus, String> status =
+      GeneratedColumn<String>(
+        'status',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<TrialEntryStatus>($TrialEntriesTable.$converterstatus);
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3754,14 +3766,6 @@ class $TrialEntriesTable extends TrialEntries
         finishMs.isAcceptableOrUnknown(data['finish_ms']!, _finishMsMeta),
       );
     }
-    if (data.containsKey('status')) {
-      context.handle(
-        _statusMeta,
-        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_statusMeta);
-    }
     return context;
   }
 
@@ -3799,10 +3803,12 @@ class $TrialEntriesTable extends TrialEntries
         DriftSqlType.int,
         data['${effectivePrefix}finish_ms'],
       ),
-      status: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}status'],
-      )!,
+      status: $TrialEntriesTable.$converterstatus.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}status'],
+        )!,
+      ),
     );
   }
 
@@ -3810,6 +3816,9 @@ class $TrialEntriesTable extends TrialEntries
   $TrialEntriesTable createAlias(String alias) {
     return $TrialEntriesTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<TrialEntryStatus, String, String> $converterstatus =
+      const EnumNameConverter<TrialEntryStatus>(TrialEntryStatus.values);
 }
 
 class TrialEntryRow extends DataClass implements Insertable<TrialEntryRow> {
@@ -3820,7 +3829,7 @@ class TrialEntryRow extends DataClass implements Insertable<TrialEntryRow> {
   final int? gapMs;
   final int offsetMs;
   final int? finishMs;
-  final String status;
+  final TrialEntryStatus status;
   const TrialEntryRow({
     required this.id,
     required this.uuid,
@@ -3845,7 +3854,11 @@ class TrialEntryRow extends DataClass implements Insertable<TrialEntryRow> {
     if (!nullToAbsent || finishMs != null) {
       map['finish_ms'] = Variable<int>(finishMs);
     }
-    map['status'] = Variable<String>(status);
+    {
+      map['status'] = Variable<String>(
+        $TrialEntriesTable.$converterstatus.toSql(status),
+      );
+    }
     return map;
   }
 
@@ -3879,7 +3892,9 @@ class TrialEntryRow extends DataClass implements Insertable<TrialEntryRow> {
       gapMs: serializer.fromJson<int?>(json['gapMs']),
       offsetMs: serializer.fromJson<int>(json['offsetMs']),
       finishMs: serializer.fromJson<int?>(json['finishMs']),
-      status: serializer.fromJson<String>(json['status']),
+      status: $TrialEntriesTable.$converterstatus.fromJson(
+        serializer.fromJson<String>(json['status']),
+      ),
     );
   }
   @override
@@ -3893,7 +3908,9 @@ class TrialEntryRow extends DataClass implements Insertable<TrialEntryRow> {
       'gapMs': serializer.toJson<int?>(gapMs),
       'offsetMs': serializer.toJson<int>(offsetMs),
       'finishMs': serializer.toJson<int?>(finishMs),
-      'status': serializer.toJson<String>(status),
+      'status': serializer.toJson<String>(
+        $TrialEntriesTable.$converterstatus.toJson(status),
+      ),
     };
   }
 
@@ -3905,7 +3922,7 @@ class TrialEntryRow extends DataClass implements Insertable<TrialEntryRow> {
     Value<int?> gapMs = const Value.absent(),
     int? offsetMs,
     Value<int?> finishMs = const Value.absent(),
-    String? status,
+    TrialEntryStatus? status,
   }) => TrialEntryRow(
     id: id ?? this.id,
     uuid: uuid ?? this.uuid,
@@ -3969,7 +3986,7 @@ class TrialEntriesCompanion extends UpdateCompanion<TrialEntryRow> {
   final Value<int?> gapMs;
   final Value<int> offsetMs;
   final Value<int?> finishMs;
-  final Value<String> status;
+  final Value<TrialEntryStatus> status;
   const TrialEntriesCompanion({
     this.id = const Value.absent(),
     this.uuid = const Value.absent(),
@@ -3988,7 +4005,7 @@ class TrialEntriesCompanion extends UpdateCompanion<TrialEntryRow> {
     this.gapMs = const Value.absent(),
     required int offsetMs,
     this.finishMs = const Value.absent(),
-    required String status,
+    required TrialEntryStatus status,
   }) : runId = Value(runId),
        position = Value(position),
        offsetMs = Value(offsetMs),
@@ -4023,7 +4040,7 @@ class TrialEntriesCompanion extends UpdateCompanion<TrialEntryRow> {
     Value<int?>? gapMs,
     Value<int>? offsetMs,
     Value<int?>? finishMs,
-    Value<String>? status,
+    Value<TrialEntryStatus>? status,
   }) {
     return TrialEntriesCompanion(
       id: id ?? this.id,
@@ -4062,7 +4079,9 @@ class TrialEntriesCompanion extends UpdateCompanion<TrialEntryRow> {
       map['finish_ms'] = Variable<int>(finishMs.value);
     }
     if (status.present) {
-      map['status'] = Variable<String>(status.value);
+      map['status'] = Variable<String>(
+        $TrialEntriesTable.$converterstatus.toSql(status.value),
+      );
     }
     return map;
   }

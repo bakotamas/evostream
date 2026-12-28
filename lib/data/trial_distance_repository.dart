@@ -16,7 +16,13 @@ class TrialDistanceRepository {
     );
   }
 
-  Future<void> save(TrialDistance distance) async {
+  Future<TrialDistance> find(int id) {
+    final query = _db.select(_db.trialDistances)..where((t) => t.id.equals(id));
+    return query.getSingle();
+  }
+
+  /// Gives the id of the distance.
+  Future<int> save(TrialDistance distance) async {
     final values = TrialDistancesCompanion.insert(
       name: distance.name,
       description: distance.description,
@@ -24,11 +30,9 @@ class TrialDistanceRepository {
       archived: Value(distance.archived),
     );
     final id = distance.id;
-    if (id == null) {
-      await _db.into(_db.trialDistances).insert(values);
-    } else {
-      await _db.change(_db.trialDistances, id, values);
-    }
+    if (id == null) return _db.into(_db.trialDistances).insert(values);
+    await _db.change(_db.trialDistances, id, values);
+    return id;
   }
 
   Future<void> setArchived(int id, bool archived) {
