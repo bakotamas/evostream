@@ -4,8 +4,12 @@
 /// or `flutter test` to compare the screenshots to the golden files.
 library;
 
+import 'package:clock/clock.dart';
+import 'package:evostream/data/app_data.dart';
 import 'package:evostream/l10n/app_localizations.dart';
 import 'package:evostream/main.dart';
+import 'package:evostream/models/session/weather.dart';
+import 'package:evostream/models/session/workout_session.dart';
 import 'package:evostream/models/workout/workout.dart';
 import 'package:evostream/models/workout/workout_editor_screen.dart';
 import 'package:evostream/models/workout/workout_screen.dart';
@@ -15,6 +19,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golden_screenshot/golden_screenshot.dart';
+
+import 'pump_app.dart';
 
 void main() {
   group('Screenshot:', () {
@@ -30,8 +36,53 @@ void main() {
           );
     });
 
-    _screenshot('1_home', home: const HomeScreen());
+    _screenshot('1_home', home: const HomeScreen(), seed: _seedTeam);
 
+    Future<void> Function(WidgetTester tester) open(List<String> labels) {
+      return (tester) async {
+        await tester.pumpAndSettle();
+        for (final label in labels) {
+          await tester.tap(find.text(label).last);
+          await tester.pumpAndSettle();
+        }
+      };
+    }
+
+    _screenshot(
+      '8_calendar',
+      home: const HomeScreen(),
+      seed: _seedTeam,
+      beforeScreenshot: open(['Calendar']),
+    );
+    _screenshot(
+      '9_plans',
+      home: const HomeScreen(),
+      seed: _seedTeam,
+      beforeScreenshot: open(['Plans']),
+    );
+    _screenshot(
+      '10_team',
+      home: const HomeScreen(),
+      seed: _seedTeam,
+      beforeScreenshot: open(['Team']),
+    );
+    _screenshot(
+      '11_session',
+      home: const HomeScreen(),
+      seed: _seedTeam,
+      beforeScreenshot: open(['Bench press']),
+    );
+
+    _screenshot(
+      '12_exit_session',
+      home: const HomeScreen(),
+      seed: _seedTeam,
+      beforeScreenshot: (tester) async {
+        await open(['Continue'])(tester);
+        await tester.tap(find.byTooltip('Exit workout'));
+        await tester.pumpAndSettle();
+      },
+    );
     _screenshot(
       '2_editor',
       home: const WorkoutEditorWidget(),
@@ -141,9 +192,77 @@ void main() {
   });
 }
 
+/// A small team, with a session past, one left halfway and one to come.
+Future<void> _seedTeam(AppData data) async {
+  final athletes = [
+    for (final name in ['Anna Kiss', 'Bence Nagy', 'Dóra Szabó'])
+      await data.athletes.add(name),
+  ];
+  final coach = await data.coaches.add('Edit Kovács');
+  final intervals = Workout(
+    name: 'Intervals',
+    parts: [
+      Prepare(5.s, id: 1),
+      WorkoutPartGroup(
+        id: 3,
+        repeat: 8,
+        rest: Rest(90.s, id: -3),
+        children: [Work(180.s, id: 4)],
+      ),
+      const Finish(null, id: 2),
+    ],
+  );
+  final benchPress = Workout(
+    name: 'Bench press',
+    parts: [
+      Prepare(5.s, id: 1),
+      const RepetitionBlock(id: 3, reps: 10),
+      const Finish(null, id: 2),
+    ],
+  );
+  await data.workouts.save(intervals);
+  await data.workouts.save(benchPress);
+
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  Future<int> session(Workout workout, DateTime plannedAt) {
+    return data.sessions.save(
+      WorkoutSession(
+        workout: workout,
+        plannedAt: plannedAt,
+        athleteIds: athletes,
+        coachIds: [coach],
+        note: 'Bring warm clothes.',
+        weather: const Weather(
+          condition: WeatherCondition.partlyCloudy,
+          tempC: 4,
+          windMs: 2.5,
+          windDir: WindDirection.nw,
+        ),
+      ),
+    );
+  }
+
+  final past = today.subtract(const Duration(days: 2, hours: -16));
+  final pastId = await session(intervals, past);
+  await withClock(Clock.fixed(past), () => data.sessions.start(pastId));
+  await withClock(
+    Clock.fixed(past.add(40.m)),
+    () => data.sessions.finish(pastId),
+  );
+  final runningId = await session(intervals, today);
+  await data.sessions.start(runningId);
+  await data.sessions.saveProgress(
+    runningId,
+    WorkoutProgress(step: 3, elapsed: 40.s),
+  );
+  await session(benchPress, today.add(const Duration(days: 1, hours: 16)));
+}
+
 void _screenshot(
   String description, {
   required Widget home,
+  Future<void> Function(AppData data)? seed,
   Future<void> Function(WidgetTester tester)? beforeScreenshot,
 }) {
   group(description, () {
@@ -154,14 +273,19 @@ void _screenshot(
         final device = goldenDevice.device;
 
         // 1️⃣ Pump the widget first
+        final data = memoryData();
+        await seed?.call(data);
         await tester.pumpWidget(
-          ScreenshotApp.withConditionalTitlebar(
-            device: device,
-            title: 'EvoStream',
-            theme: lightTheme,
-            localizationsDelegates: localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: home,
+          AppDataScope(
+            data: data,
+            child: ScreenshotApp.withConditionalTitlebar(
+              device: device,
+              title: 'EvoStream',
+              theme: lightTheme,
+              localizationsDelegates: localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: home,
+            ),
           ),
         );
 

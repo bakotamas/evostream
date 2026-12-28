@@ -1,0 +1,15 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        # Only this file has tables, the rest need not be analyzed.
+        generate_for:
+          - lib/data/database.dart
+        options:
+          generate_manager: false
+      drift_dev:preparing_builder:
+        generate_for:
+          - lib/data/database.dart
+      source_gen:combining_builder:
+        generate_for:
+          - lib/data/database.dart

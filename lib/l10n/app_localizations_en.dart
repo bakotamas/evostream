@@ -13,12 +13,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickStart => 'Quick start';
 
   @override
-  String get customWorkout => 'Custom workout';
-
-  @override
-  String get create => 'Create';
-
-  @override
   String get newWorkout => 'New workout';
 
   @override
@@ -143,4 +137,245 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nextRound => 'Next round';
+
+  @override
+  String get sessions => 'Sessions';
+
+  @override
+  String get plans => 'Plans';
+
+  @override
+  String get team => 'Team';
+
+  @override
+  String get list => 'List';
+
+  @override
+  String get calendar => 'Calendar';
+
+  @override
+  String get schedule => 'Schedule';
+
+  @override
+  String get noSessions => 'No sessions yet';
+
+  @override
+  String get noSessionsHint => 'Start or schedule one from a plan.';
+
+  @override
+  String get running => 'In progress';
+
+  @override
+  String get upcoming => 'Upcoming';
+
+  @override
+  String get past => 'Past';
+
+  @override
+  String get continueWorkout => 'Continue';
+
+  @override
+  String athleteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count athletes',
+      one: '1 athlete',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get choosePlan => 'Choose a plan';
+
+  @override
+  String get noPlans => 'No plans yet';
+
+  @override
+  String get noPlansHint =>
+      'A plan can be started or scheduled any number of times.';
+
+  @override
+  String get newPlan => 'New plan';
+
+  @override
+  String get editPlan => 'Edit plan';
+
+  @override
+  String get name => 'Name';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String copyOf(String name) {
+    return '$name (copy)';
+  }
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get deletePlan => 'Delete the plan?';
+
+  @override
+  String get deletePlanMessage => 'The sessions made from it stay.';
+
+  @override
+  String get more => 'More';
+
+  @override
+  String get distances => 'Distances';
+
+  @override
+  String get noDistances => 'No distances yet';
+
+  @override
+  String get newDistance => 'New distance';
+
+  @override
+  String get editDistance => 'Edit distance';
+
+  @override
+  String get distanceDescription =>
+      'Description, such as the route and the turns';
+
+  @override
+  String get length => 'Length';
+
+  @override
+  String get athletes => 'Athletes';
+
+  @override
+  String get noAthletes => 'No athletes yet';
+
+  @override
+  String get newAthlete => 'New athlete';
+
+  @override
+  String get coaches => 'Coaches';
+
+  @override
+  String get noCoaches => 'No coaches yet';
+
+  @override
+  String get newCoach => 'New coach';
+
+  @override
+  String get addOnTeamPage => 'You can add them on the Team page.';
+
+  @override
+  String get rename => 'Rename';
+
+  @override
+  String get archive => 'Archive';
+
+  @override
+  String get restore => 'Restore';
+
+  @override
+  String get archived => 'Archived';
+
+  @override
+  String get discardChanges => 'Discard the changes?';
+
+  @override
+  String get discard => 'Discard';
+
+  @override
+  String get sessionDetails => 'Session details';
+
+  @override
+  String get plannedAt => 'Date and time';
+
+  @override
+  String get note => 'Note';
+
+  @override
+  String get noteHelper => 'The athletes taking part can see it too.';
+
+  @override
+  String get deleteSession => 'Delete the session?';
+
+  @override
+  String get deleteSessionMessage => 'Its note and weather are lost too.';
+
+  @override
+  String get finishWorkout => 'Finish';
+
+  @override
+  String get continueLater => 'Continue later';
+
+  @override
+  String get exitSessionMessage =>
+      'If you continue later, the session stays among those in progress.';
+
+  @override
+  String get weather => 'Weather';
+
+  @override
+  String get notSet => 'Not set';
+
+  @override
+  String get weatherCondition => 'Conditions';
+
+  @override
+  String get temperature => 'Temperature';
+
+  @override
+  String get wind => 'Wind';
+
+  @override
+  String get windDirection => 'Wind from';
+
+  @override
+  String get sunny => 'Sunny';
+
+  @override
+  String get partlyCloudy => 'Partly cloudy';
+
+  @override
+  String get cloudy => 'Cloudy';
+
+  @override
+  String get fog => 'Fog';
+
+  @override
+  String get rain => 'Rain';
+
+  @override
+  String get storm => 'Storm';
+
+  @override
+  String get snow => 'Snow';
+
+  @override
+  String get north => 'North';
+
+  @override
+  String get northEast => 'North-east';
+
+  @override
+  String get east => 'East';
+
+  @override
+  String get southEast => 'South-east';
+
+  @override
+  String get south => 'South';
+
+  @override
+  String get southWest => 'South-west';
+
+  @override
+  String get west => 'West';
+
+  @override
+  String get northWest => 'North-west';
 }

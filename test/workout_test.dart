@@ -3,29 +3,11 @@ import 'dart:convert';
 import 'package:evostream/models/workout/workout.dart';
 import 'package:evostream/models/workout/workout_controller.dart';
 import 'package:evostream/models/workout/workout_step.dart';
-import 'package:evostream/services/sound_service.dart';
 import 'package:evostream/utils/integer_extension.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class SilentSounds implements SoundService {
-  final played = <String>[];
-
-  @override
-  Future<void> beep() async => played.add('beep');
-
-  @override
-  Future<void> startBeep() async => played.add('start');
-
-  @override
-  Future<void> endBeep() async => played.add('end');
-
-  @override
-  Future<void> finishBeep() async => played.add('finish');
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
+import 'silent_sounds.dart';
 
 /// 2 × (work, 3 × (work, rest between), rest between)
 final nested = Workout(
@@ -128,6 +110,18 @@ void main() {
   test('total time multiplies through nested groups', () {
     // 5 + 2 × (30 + 3 × 20 + 2 × 10) + 60
     expect(controllerOf(nested).workoutDuration, 285.s);
+  });
+
+  test('the total time is known only when no part is open', () {
+    expect(totalDuration(nested.parts), 285.s);
+    expect(totalDuration(benchPress(tempo: 3.s).parts), 390.s);
+    expect(totalDuration(benchPress().parts), isNull);
+    expect(
+      totalDuration(const [
+        WorkoutPartGroup(rest: Rest(null), repeat: 2, children: []),
+      ]),
+      Duration.zero,
+    );
   });
 
   test('next and previous mirror each other', () {

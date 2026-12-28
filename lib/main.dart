@@ -1,10 +1,14 @@
+import 'package:evostream/data/app_data.dart';
+import 'package:evostream/data/database.dart';
 import 'package:evostream/l10n/app_localizations.dart';
 import 'package:evostream/screens/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:splice_ui/splice_ui.dart';
 
 void main() {
-  runApp(const MainApp());
+  runApp(
+    AppDataScope(data: AppData(AppDatabase()), child: const MainApp()),
+  );
 }
 
 const _brandColor = Color(0xFF7B3F73);

@@ -56,3 +56,29 @@ int countSteps(List<WorkoutPart> parts) {
   }
   return count;
 }
+
+/// How long [parts] take in all, or null when it is up to the athletes: some
+/// part, other than the finish, lasts until the user moves on.
+Duration? totalDuration(List<WorkoutPart> parts) {
+  var total = Duration.zero;
+  for (final part in parts) {
+    switch (part) {
+      case Finish(duration: null):
+        break;
+      case PlayablePart(:final duration):
+        if (duration == null) return null;
+        total += duration;
+      case WorkoutPartGroup(:final repeat, :final rest, :final children):
+        if (countSteps(children) == 0) continue;
+        final round = totalDuration(children);
+        if (round == null) return null;
+        total += round * repeat;
+        if (rest != null && repeat > 1) {
+          final duration = rest.duration;
+          if (duration == null) return null;
+          total += duration * (repeat - 1);
+        }
+    }
+  }
+  return total;
+}

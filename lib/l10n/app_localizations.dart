@@ -104,18 +104,6 @@ abstract class AppLocalizations {
   /// **'Quick start'**
   String get quickStart;
 
-  /// No description provided for @customWorkout.
-  ///
-  /// In en, this message translates to:
-  /// **'Custom workout'**
-  String get customWorkout;
-
-  /// No description provided for @create.
-  ///
-  /// In en, this message translates to:
-  /// **'Create'**
-  String get create;
-
   /// No description provided for @newWorkout.
   ///
   /// In en, this message translates to:
@@ -343,6 +331,462 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next round'**
   String get nextRound;
+
+  /// No description provided for @sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get sessions;
+
+  /// No description provided for @plans.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans'**
+  String get plans;
+
+  /// No description provided for @team.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get team;
+
+  /// No description provided for @list.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get list;
+
+  /// No description provided for @calendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get calendar;
+
+  /// No description provided for @schedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule'**
+  String get schedule;
+
+  /// No description provided for @noSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions yet'**
+  String get noSessions;
+
+  /// No description provided for @noSessionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start or schedule one from a plan.'**
+  String get noSessionsHint;
+
+  /// No description provided for @running.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get running;
+
+  /// No description provided for @upcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get upcoming;
+
+  /// No description provided for @past.
+  ///
+  /// In en, this message translates to:
+  /// **'Past'**
+  String get past;
+
+  /// No description provided for @continueWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueWorkout;
+
+  /// No description provided for @athleteCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 athlete} other{{count} athletes}}'**
+  String athleteCount(int count);
+
+  /// No description provided for @choosePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a plan'**
+  String get choosePlan;
+
+  /// No description provided for @noPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'No plans yet'**
+  String get noPlans;
+
+  /// No description provided for @noPlansHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A plan can be started or scheduled any number of times.'**
+  String get noPlansHint;
+
+  /// No description provided for @newPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'New plan'**
+  String get newPlan;
+
+  /// No description provided for @editPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit plan'**
+  String get editPlan;
+
+  /// No description provided for @name.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get name;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copy;
+
+  /// No description provided for @copyOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (copy)'**
+  String copyOf(String name);
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @deletePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the plan?'**
+  String get deletePlan;
+
+  /// No description provided for @deletePlanMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The sessions made from it stay.'**
+  String get deletePlanMessage;
+
+  /// No description provided for @more.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get more;
+
+  /// No description provided for @distances.
+  ///
+  /// In en, this message translates to:
+  /// **'Distances'**
+  String get distances;
+
+  /// No description provided for @noDistances.
+  ///
+  /// In en, this message translates to:
+  /// **'No distances yet'**
+  String get noDistances;
+
+  /// No description provided for @newDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'New distance'**
+  String get newDistance;
+
+  /// No description provided for @editDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit distance'**
+  String get editDistance;
+
+  /// No description provided for @distanceDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description, such as the route and the turns'**
+  String get distanceDescription;
+
+  /// No description provided for @length.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get length;
+
+  /// No description provided for @athletes.
+  ///
+  /// In en, this message translates to:
+  /// **'Athletes'**
+  String get athletes;
+
+  /// No description provided for @noAthletes.
+  ///
+  /// In en, this message translates to:
+  /// **'No athletes yet'**
+  String get noAthletes;
+
+  /// No description provided for @newAthlete.
+  ///
+  /// In en, this message translates to:
+  /// **'New athlete'**
+  String get newAthlete;
+
+  /// No description provided for @coaches.
+  ///
+  /// In en, this message translates to:
+  /// **'Coaches'**
+  String get coaches;
+
+  /// No description provided for @noCoaches.
+  ///
+  /// In en, this message translates to:
+  /// **'No coaches yet'**
+  String get noCoaches;
+
+  /// No description provided for @newCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'New coach'**
+  String get newCoach;
+
+  /// No description provided for @addOnTeamPage.
+  ///
+  /// In en, this message translates to:
+  /// **'You can add them on the Team page.'**
+  String get addOnTeamPage;
+
+  /// No description provided for @rename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get rename;
+
+  /// No description provided for @archive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get archive;
+
+  /// No description provided for @restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restore;
+
+  /// No description provided for @archived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get archived;
+
+  /// No description provided for @discardChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard the changes?'**
+  String get discardChanges;
+
+  /// No description provided for @discard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discard;
+
+  /// No description provided for @sessionDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Session details'**
+  String get sessionDetails;
+
+  /// No description provided for @plannedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Date and time'**
+  String get plannedAt;
+
+  /// No description provided for @note.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get note;
+
+  /// No description provided for @noteHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'The athletes taking part can see it too.'**
+  String get noteHelper;
+
+  /// No description provided for @deleteSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the session?'**
+  String get deleteSession;
+
+  /// No description provided for @deleteSessionMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Its note and weather are lost too.'**
+  String get deleteSessionMessage;
+
+  /// No description provided for @finishWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get finishWorkout;
+
+  /// No description provided for @continueLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue later'**
+  String get continueLater;
+
+  /// No description provided for @exitSessionMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'If you continue later, the session stays among those in progress.'**
+  String get exitSessionMessage;
+
+  /// No description provided for @weather.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather'**
+  String get weather;
+
+  /// No description provided for @notSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get notSet;
+
+  /// No description provided for @weatherCondition.
+  ///
+  /// In en, this message translates to:
+  /// **'Conditions'**
+  String get weatherCondition;
+
+  /// No description provided for @temperature.
+  ///
+  /// In en, this message translates to:
+  /// **'Temperature'**
+  String get temperature;
+
+  /// No description provided for @wind.
+  ///
+  /// In en, this message translates to:
+  /// **'Wind'**
+  String get wind;
+
+  /// No description provided for @windDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Wind from'**
+  String get windDirection;
+
+  /// No description provided for @sunny.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunny'**
+  String get sunny;
+
+  /// No description provided for @partlyCloudy.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly cloudy'**
+  String get partlyCloudy;
+
+  /// No description provided for @cloudy.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudy'**
+  String get cloudy;
+
+  /// No description provided for @fog.
+  ///
+  /// In en, this message translates to:
+  /// **'Fog'**
+  String get fog;
+
+  /// No description provided for @rain.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain'**
+  String get rain;
+
+  /// No description provided for @storm.
+  ///
+  /// In en, this message translates to:
+  /// **'Storm'**
+  String get storm;
+
+  /// No description provided for @snow.
+  ///
+  /// In en, this message translates to:
+  /// **'Snow'**
+  String get snow;
+
+  /// No description provided for @north.
+  ///
+  /// In en, this message translates to:
+  /// **'North'**
+  String get north;
+
+  /// No description provided for @northEast.
+  ///
+  /// In en, this message translates to:
+  /// **'North-east'**
+  String get northEast;
+
+  /// No description provided for @east.
+  ///
+  /// In en, this message translates to:
+  /// **'East'**
+  String get east;
+
+  /// No description provided for @southEast.
+  ///
+  /// In en, this message translates to:
+  /// **'South-east'**
+  String get southEast;
+
+  /// No description provided for @south.
+  ///
+  /// In en, this message translates to:
+  /// **'South'**
+  String get south;
+
+  /// No description provided for @southWest.
+  ///
+  /// In en, this message translates to:
+  /// **'South-west'**
+  String get southWest;
+
+  /// No description provided for @west.
+  ///
+  /// In en, this message translates to:
+  /// **'West'**
+  String get west;
+
+  /// No description provided for @northWest.
+  ///
+  /// In en, this message translates to:
+  /// **'North-west'**
+  String get northWest;
 }
 
 class _AppLocalizationsDelegate

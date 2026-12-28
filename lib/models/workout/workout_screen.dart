@@ -1,4 +1,8 @@
+import 'package:evostream/data/app_data.dart';
 import 'package:evostream/l10n/app_localizations.dart';
+import 'package:evostream/models/session/session_recorder.dart';
+import 'package:evostream/models/session/session_screen.dart';
+import 'package:evostream/models/session/workout_session.dart';
 import 'package:evostream/models/workout/tree_line_part_painter.dart';
 import 'package:evostream/models/workout/workout.dart';
 import 'package:evostream/models/workout/workout_controller.dart';
@@ -12,13 +16,35 @@ import 'package:splice_ui/extensions.dart';
 import 'package:splice_ui/splice_ui.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+/// The workout of a running session, paused where it was left, or from the
+/// start.
+Future<Route<void>> sessionWorkoutRoute(AppData data, int sessionId) async {
+  final session = await data.sessions.find(sessionId);
+  final progress = await data.sessions.progressOf(sessionId);
+  return MaterialPageRoute(
+    builder: (context) => WorkoutScreen(
+      workout: session.workout,
+      sessionId: sessionId,
+      progress: progress,
+    ),
+  );
+}
+
 class WorkoutScreen extends StatefulWidget {
   const WorkoutScreen({
     required this.workout,
+    this.sessionId,
+    this.progress,
     super.key,
   });
 
   final Workout workout;
+
+  /// The running session the workout belongs to, if any.
+  final int? sessionId;
+
+  /// Where to go on from, paused. Without it the workout starts by itself.
+  final WorkoutProgress? progress;
 
   @override
   State<WorkoutScreen> createState() => _WorkoutScreenState();
@@ -26,6 +52,7 @@ class WorkoutScreen extends StatefulWidget {
 
 class _WorkoutScreenState extends State<WorkoutScreen> {
   late final WorkoutController controller;
+  SessionRecorder? _recorder;
 
   @override
   void initState() {
@@ -33,15 +60,26 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     WakelockPlus.enable();
     controller = WorkoutController(
       workout: widget.workout,
+      progress: widget.progress,
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      controller.play();
-    });
+    if (widget.sessionId case final sessionId?) {
+      _recorder = SessionRecorder(
+        sessionId: sessionId,
+        controller: controller,
+        sessions: context.data.sessions,
+      );
+    }
+    if (widget.progress == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        controller.play();
+      });
+    }
   }
 
   @override
   dispose() {
     WakelockPlus.disable();
+    _recorder?.dispose();
     controller.dispose();
     super.dispose();
   }
@@ -50,7 +88,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       drawer: WorkoutList(controller: controller),
-      body: WorkoutDisplay(controller: controller),
+      body: WorkoutDisplay(controller: controller, recorder: _recorder),
     );
   }
 }
@@ -58,10 +96,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 class WorkoutDisplay extends StatefulWidget {
   const WorkoutDisplay({
     required this.controller,
+    this.recorder,
     super.key,
   });
 
   final WorkoutController controller;
+
+  /// Null when the workout does not belong to a session.
+  final SessionRecorder? recorder;
 
   @override
   State<WorkoutDisplay> createState() => _WorkoutDisplayState();
@@ -75,6 +117,47 @@ class _WorkoutDisplayState extends State<WorkoutDisplay> {
   }
 
   void update() => setState(() {});
+
+  Future<void> _openDetails(SessionRecorder recorder) async {
+    final session = await recorder.sessions.find(recorder.sessionId);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => SessionScreen(session: session, inWorkout: true),
+      ),
+    );
+  }
+
+  Future<void> _exit() async {
+    final l10n = AppLocalizations.of(context);
+    final recorder = widget.recorder;
+    if (recorder == null || recorder.finished) {
+      final sure = await DialogBuilder(
+        title: l10n.exitWorkout,
+        message: l10n.exitWorkoutMessage,
+      ).confirm(context, confirmLabel: l10n.exit);
+      if (!sure) return;
+    } else {
+      final finish =
+          await DialogBuilder(
+            title: l10n.exitWorkout,
+            message: l10n.exitSessionMessage,
+          ).show<bool>(
+            context,
+            actions: [
+              DialogAction(label: l10n.continueLater, onPressed: () => false),
+              DialogAction(
+                label: l10n.finishWorkout,
+                type: .filled,
+                onPressed: () => true,
+              ),
+            ],
+          );
+      if (finish == null) return;
+      if (finish) await recorder.finish();
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
 
   @override
   void dispose() {
@@ -299,20 +382,20 @@ class _WorkoutDisplayState extends State<WorkoutDisplay> {
                         Scaffold.of(context).openDrawer();
                       },
                     ),
+                    if (widget.recorder case final recorder?)
+                      Button.icon(
+                        icon: Icons.edit_note,
+                        type: .tonal,
+                        tooltip: l10n.sessionDetails,
+                        tone: overlayTone,
+                        onPressed: () => _openDetails(recorder),
+                      ),
                     Button.icon(
                       icon: Icons.close,
                       type: .tonal,
                       tooltip: l10n.exitWorkout,
                       tone: overlayTone,
-                      onPressed: () async {
-                        final sure = await DialogBuilder(
-                          title: l10n.exitWorkout,
-                          message: l10n.exitWorkoutMessage,
-                        ).confirm(context, confirmLabel: l10n.exit);
-                        if (sure && context.mounted) {
-                          Navigator.of(context).pop();
-                        }
-                      },
+                      onPressed: _exit,
                     ),
                   ],
                 ),

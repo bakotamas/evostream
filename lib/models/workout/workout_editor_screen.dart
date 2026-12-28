@@ -1,3 +1,8 @@
+import 'dart:convert';
+
+import 'package:collection/collection.dart';
+import 'package:evostream/components/discard_guard.dart';
+import 'package:evostream/data/app_data.dart';
 import 'package:evostream/l10n/app_localizations.dart';
 import 'package:evostream/models/workout/duration_picker.dart';
 import 'package:evostream/models/workout/workout.dart';
@@ -13,16 +18,19 @@ import 'package:splice_ui/splice_ui.dart';
 /// multiply fast.
 const maxWorkoutSteps = 10000;
 
-/// Edits a new workout on a page of its own, or only the times and repeats of
-/// a [preset] in place.
+/// Edits [plan], or a new one, on a page of its own, or only the times and
+/// repeats of a [preset] in place, to start it right away.
 class WorkoutEditorWidget extends StatefulWidget {
   const WorkoutEditorWidget({
     this.preset,
+    this.plan,
     super.key,
   });
 
   /// Its parts need ids that differ.
   final List<WorkoutPart>? preset;
+
+  final Workout? plan;
 
   @override
   State<WorkoutEditorWidget> createState() => _WorkoutEditorWidgetState();
@@ -36,7 +44,47 @@ class _WorkoutEditorWidgetState extends State<WorkoutEditorWidget> {
   SimpleWorkoutPart _finish = const Finish(null, id: 2);
   int _lastId = 2;
 
+  late String _name = widget.plan?.name ?? '';
+  final _nameKey = GlobalKey<FormFieldState<String>>();
+  final _nameFocus = FocusNode();
+
+  /// The plan as it is stored, to tell whether it was changed.
+  late final String _initial;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.plan case Workout(:final parts)) {
+      // Every plan is saved below, between these two.
+      _prepare = parts.first as Prepare;
+      _finish = parts.last as Finish;
+      _parts = parts.sublist(1, parts.length - 1);
+      _lastId = _highestId(parts);
+    }
+    _initial = jsonEncode(_plan);
+  }
+
+  @override
+  void dispose() {
+    _nameFocus.dispose();
+    super.dispose();
+  }
+
+  Workout get _plan => Workout(
+    id: widget.plan?.id,
+    name: _name.trim(),
+    parts: [_prepare, ..._parts, _finish],
+  );
+
   int _newId() => ++_lastId;
+
+  int _highestId(List<WorkoutPart> parts) => parts.fold(0, (highest, part) {
+    return [
+      highest,
+      part.id,
+      if (part is WorkoutPartGroup) _highestId(part.children),
+    ].max;
+  });
 
   void _setParts(List<WorkoutPart> parts) => setState(() => _parts = parts);
 
@@ -49,7 +97,6 @@ class _WorkoutEditorWidgetState extends State<WorkoutEditorWidget> {
       onChanged: _setParts,
       newId: _isPreset ? null : _newId,
     );
-    final startButton = Button(onPressed: _start, label: l10n.start);
 
     if (_isPreset) {
       return Column(
@@ -58,15 +105,18 @@ class _WorkoutEditorWidgetState extends State<WorkoutEditorWidget> {
           list,
           Padding(
             padding: const .all(8),
-            child: Align(alignment: .centerRight, child: startButton),
+            child: Align(
+              alignment: .centerRight,
+              child: Button(onPressed: _start, label: l10n.start),
+            ),
           ),
         ],
       );
     }
 
-    return Scaffold(
+    final page = Scaffold(
       body: AppPage.fixed(
-        title: l10n.newWorkout,
+        title: widget.plan == null ? l10n.newPlan : l10n.editPlan,
         body: SafeArea(
           top: false,
           child: Padding(
@@ -78,6 +128,15 @@ class _WorkoutEditorWidgetState extends State<WorkoutEditorWidget> {
                     child: Column(
                       crossAxisAlignment: .stretch,
                       children: [
+                        TextInputField(
+                          key: _nameKey,
+                          focusNode: _nameFocus,
+                          label: l10n.name,
+                          initialValue: _name,
+                          textCapitalization: .sentences,
+                          validator: FieldValidators.required(),
+                          onChanged: (name) => setState(() => _name = name),
+                        ).padded(const .fromLTRB(12, 8, 4, 12)),
                         _SimplePartEditor(
                           part: _prepare,
                           onChanged: (part) => setState(() => _prepare = part),
@@ -106,10 +165,14 @@ class _WorkoutEditorWidgetState extends State<WorkoutEditorWidget> {
                     mainAxisAlignment: .spaceBetween,
                     children: [
                       Button.flat(
-                        onPressed: Navigator.of(context).pop,
+                        onPressed: Navigator.of(context).maybePop,
                         label: l10n.cancel,
                       ),
-                      startButton,
+                      Button(
+                        onPressed: _save,
+                        selfLoading: true,
+                        label: l10n.save,
+                      ),
                     ],
                   ),
                 ),
@@ -119,26 +182,42 @@ class _WorkoutEditorWidgetState extends State<WorkoutEditorWidget> {
         ),
       ),
     );
+    return DiscardGuard(
+      hasChanges: jsonEncode(_plan) != _initial,
+      child: page,
+    );
+  }
+
+  /// Tells the user when [parts] are too many to run.
+  bool _checkLength(List<WorkoutPart> parts) {
+    final count = countSteps(parts);
+    if (count <= maxWorkoutSteps) return true;
+
+    final l10n = AppLocalizations.of(context);
+    DialogBuilder(
+      title: l10n.tooLongTitle,
+      message: l10n.tooLongMessage(count, maxWorkoutSteps),
+    ).alert(context);
+    return false;
+  }
+
+  Future<void> _save() async {
+    if (!_nameKey.currentState!.validate()) {
+      _nameFocus.requestFocus();
+      return;
+    }
+    final plan = _plan;
+    if (!_checkLength(plan.parts)) return;
+
+    await context.data.workouts.save(plan);
+    if (mounted) Navigator.of(context).pop();
   }
 
   void _start() {
+    if (!_checkLength(_parts)) return;
+
     final l10n = AppLocalizations.of(context);
-    final parts = [
-      if (!_isPreset) _prepare,
-      ..._parts,
-      if (!_isPreset) _finish,
-    ];
-
-    final count = countSteps(parts);
-    if (count > maxWorkoutSteps) {
-      DialogBuilder(
-        title: l10n.tooLongTitle,
-        message: l10n.tooLongMessage(count, maxWorkoutSteps),
-      ).alert(context);
-      return;
-    }
-
-    final workout = Workout(name: l10n.newWorkout, parts: parts);
+    final workout = Workout(name: l10n.newWorkout, parts: _parts);
     Navigator.of(context)
       ..popUntil((route) => route.isFirst)
       ..push(

@@ -13,12 +13,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get quickStart => 'Gyors indítás';
 
   @override
-  String get customWorkout => 'Egyéni edzés';
-
-  @override
-  String get create => 'Összeállítás';
-
-  @override
   String get newWorkout => 'Új edzés';
 
   @override
@@ -143,4 +137,238 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get nextRound => 'Következő kör';
+
+  @override
+  String get sessions => 'Edzések';
+
+  @override
+  String get plans => 'Tervek';
+
+  @override
+  String get team => 'Csapat';
+
+  @override
+  String get list => 'Lista';
+
+  @override
+  String get calendar => 'Naptár';
+
+  @override
+  String get schedule => 'Kiírás';
+
+  @override
+  String get noSessions => 'Még nincs edzés';
+
+  @override
+  String get noSessionsHint => 'Tervből indíthatsz vagy írhatsz ki egyet.';
+
+  @override
+  String get running => 'Folyamatban';
+
+  @override
+  String get upcoming => 'Közelgő';
+
+  @override
+  String get past => 'Korábbi';
+
+  @override
+  String get continueWorkout => 'Folytatás';
+
+  @override
+  String athleteCount(int count) {
+    return '$count versenyző';
+  }
+
+  @override
+  String get choosePlan => 'Válassz tervet';
+
+  @override
+  String get noPlans => 'Még nincs terv';
+
+  @override
+  String get noPlansHint =>
+      'Egy tervet bármennyiszer elindíthatsz vagy kiírhatsz.';
+
+  @override
+  String get newPlan => 'Új terv';
+
+  @override
+  String get editPlan => 'Terv szerkesztése';
+
+  @override
+  String get name => 'Név';
+
+  @override
+  String get save => 'Mentés';
+
+  @override
+  String get edit => 'Szerkesztés';
+
+  @override
+  String get copy => 'Másolás';
+
+  @override
+  String copyOf(String name) {
+    return '$name (másolat)';
+  }
+
+  @override
+  String get delete => 'Törlés';
+
+  @override
+  String get deletePlan => 'Törlöd a tervet?';
+
+  @override
+  String get deletePlanMessage => 'A belőle készült edzések megmaradnak.';
+
+  @override
+  String get more => 'Továbbiak';
+
+  @override
+  String get distances => 'Távok';
+
+  @override
+  String get noDistances => 'Még nincs táv';
+
+  @override
+  String get newDistance => 'Új táv';
+
+  @override
+  String get editDistance => 'Táv szerkesztése';
+
+  @override
+  String get distanceDescription => 'Leírás, például útvonal, fordulópontok';
+
+  @override
+  String get length => 'Hossz';
+
+  @override
+  String get athletes => 'Versenyzők';
+
+  @override
+  String get noAthletes => 'Még nincs versenyző';
+
+  @override
+  String get newAthlete => 'Új versenyző';
+
+  @override
+  String get coaches => 'Edzők';
+
+  @override
+  String get noCoaches => 'Még nincs edző';
+
+  @override
+  String get newCoach => 'Új edző';
+
+  @override
+  String get addOnTeamPage => 'A Csapat oldalon vehetsz fel.';
+
+  @override
+  String get rename => 'Átnevezés';
+
+  @override
+  String get archive => 'Archiválás';
+
+  @override
+  String get restore => 'Visszaállítás';
+
+  @override
+  String get archived => 'Archivált';
+
+  @override
+  String get discardChanges => 'Elveted a módosításokat?';
+
+  @override
+  String get discard => 'Elvetés';
+
+  @override
+  String get sessionDetails => 'Az edzés adatai';
+
+  @override
+  String get plannedAt => 'Időpont';
+
+  @override
+  String get note => 'Jegyzet';
+
+  @override
+  String get noteHelper => 'A résztvevő versenyzők is látják.';
+
+  @override
+  String get deleteSession => 'Törlöd az edzést?';
+
+  @override
+  String get deleteSessionMessage => 'A jegyzet és az időjárás is elvész.';
+
+  @override
+  String get finishWorkout => 'Befejezés';
+
+  @override
+  String get continueLater => 'Később folytatom';
+
+  @override
+  String get exitSessionMessage =>
+      'Ha később folytatod, az edzés a folyamatban lévők között marad.';
+
+  @override
+  String get weather => 'Időjárás';
+
+  @override
+  String get notSet => 'Nincs megadva';
+
+  @override
+  String get weatherCondition => 'Jelleg';
+
+  @override
+  String get temperature => 'Hőmérséklet';
+
+  @override
+  String get wind => 'Szél';
+
+  @override
+  String get windDirection => 'Szélirány';
+
+  @override
+  String get sunny => 'Napos';
+
+  @override
+  String get partlyCloudy => 'Részben felhős';
+
+  @override
+  String get cloudy => 'Felhős';
+
+  @override
+  String get fog => 'Ködös';
+
+  @override
+  String get rain => 'Esős';
+
+  @override
+  String get storm => 'Viharos';
+
+  @override
+  String get snow => 'Havas';
+
+  @override
+  String get north => 'Északi';
+
+  @override
+  String get northEast => 'Északkeleti';
+
+  @override
+  String get east => 'Keleti';
+
+  @override
+  String get southEast => 'Délkeleti';
+
+  @override
+  String get south => 'Déli';
+
+  @override
+  String get southWest => 'Délnyugati';
+
+  @override
+  String get west => 'Nyugati';
+
+  @override
+  String get northWest => 'Északnyugati';
 }

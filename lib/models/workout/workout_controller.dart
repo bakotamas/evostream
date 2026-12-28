@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
+import 'package:evostream/models/session/workout_session.dart';
 import 'package:evostream/models/workout/workout.dart';
 import 'package:evostream/models/workout/workout_step.dart';
 import 'package:evostream/services/sound_service.dart';
@@ -12,19 +13,28 @@ class WorkoutController {
   final Workout workout;
   final SoundService _sounds;
 
+  /// Starts from [progress], or from the first step without it.
   WorkoutController({
     required this.workout,
+    WorkoutProgress? progress,
     SoundService? sounds,
-  }) : _sounds = sounds ?? SoundService();
+  }) : _sounds = sounds ?? SoundService(),
+       _index = progress?.step ?? 0,
+       currentElapsed = progress?.elapsed ?? Duration.zero {
+    _lastRep = currentRep ?? 1;
+  }
 
   late final List<WorkoutStep> steps = expandParts(workout.parts);
+
+  WorkoutProgress get progressMade =>
+      WorkoutProgress(step: _index, elapsed: currentElapsed);
 
   late final Duration workoutDuration = steps.fold(
     Duration.zero,
     (total, step) => total + (step.part.duration ?? Duration.zero),
   );
 
-  int _index = 0;
+  int _index;
 
   WorkoutStep? get currentStep => steps.elementAtOrNull(_index);
   PlayablePart? get current => currentStep?.part;
@@ -35,9 +45,9 @@ class WorkoutController {
   Timer? _timer;
   DateTime? _lastTick;
   int? _lastBeepSecond;
-  int _lastRep = 1;
+  late int _lastRep;
 
-  Duration currentElapsed = Duration.zero;
+  Duration currentElapsed;
 
   /// The rep being done, from 1, when the current part sets the tempo.
   int? get currentRep => switch (current) {

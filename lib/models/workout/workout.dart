@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 
 class Workout {
+  /// Null until it is saved as a plan, and in the copy a session keeps.
+  final int? id;
   final String name;
   final List<WorkoutPart> parts;
 
   const Workout({
     required this.name,
     required this.parts,
+    this.id,
   });
 
   factory Workout.fromJson(Map<String, dynamic> json) {
     return Workout(
       name: json['name'] as String,
-      parts: _partsFromJson(json['parts']),
+      parts: partsFromJson(json['parts']),
     );
   }
 
@@ -56,7 +59,7 @@ sealed class WorkoutPart {
           final Map<String, dynamic> rest => WorkoutPart.fromJson(rest) as Rest,
           _ => null,
         },
-        children: _partsFromJson(json['children']),
+        children: partsFromJson(json['children']),
       ),
       final type => throw FormatException('Unknown workout part: $type'),
     };
@@ -65,7 +68,7 @@ sealed class WorkoutPart {
   Map<String, dynamic> toJson();
 }
 
-List<WorkoutPart> _partsFromJson(dynamic json) => [
+List<WorkoutPart> partsFromJson(dynamic json) => [
   for (final part in json as List)
     WorkoutPart.fromJson(part as Map<String, dynamic>),
 ];

@@ -1,37 +1,44 @@
-import 'package:evostream/l10n/app_localizations.dart';
-import 'package:evostream/main.dart';
+import 'package:evostream/data/app_data.dart';
 import 'package:evostream/models/workout/workout.dart';
 import 'package:evostream/models/workout/workout_editor_screen.dart';
 import 'package:evostream/models/workout/workout_screen.dart';
-import 'package:evostream/screens/home_screen.dart';
+import 'package:evostream/screens/quick_start_screen.dart';
 import 'package:evostream/utils/integer_extension.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:splice_ui/splice_ui.dart';
 
+import 'pump_app.dart';
+
 void main() {
-  Future<void> pump(WidgetTester tester, Widget home, {String? locale}) async {
-    tester.view.physicalSize = const Size(400, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: lightTheme,
-        locale: Locale(locale ?? 'en'),
-        localizationsDelegates: localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: home,
-      ),
-    );
-    await tester.pumpAndSettle();
+  late AppData data;
+
+  Future<void> pump(WidgetTester tester, Widget page, {String? locale}) async {
+    data = await pumpApp(tester, page, locale: locale ?? 'en');
   }
 
-  Future<Workout> start(WidgetTester tester) async {
-    await tester.tap(find.text('Start'));
-    await tester.pump();
-    await tester.pump(1.s);
-    return tester.widget<WorkoutScreen>(find.byType(WorkoutScreen)).workout;
+  /// Saves the plan in the editor, and gives it as it was stored.
+  Future<Workout> save(WidgetTester tester) async {
+    await tester.enterText(find.byType(TextInputField).first, 'My plan');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.byType(WorkoutEditorWidget), findsNothing);
+    return (await latest(tester, data.workouts.watchAll())).single;
+  }
+
+  /// Runs [workout] past its first part.
+  Future<void> run(WidgetTester tester, Workout workout) async {
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(
+          MaterialPageRoute<void>(
+            builder: (context) => WorkoutScreen(workout: workout),
+          ),
+        );
+    await pumpPage(tester);
+    await tester.tap(find.byTooltip('Next'));
+    await pumpPage(tester);
   }
 
   /// Taps the [at]th Add button and picks [label].
@@ -60,7 +67,7 @@ void main() {
     await tester.pumpAndSettle();
     await add(tester, 'Rest', at: 1);
 
-    final parts = (await start(tester)).parts;
+    final parts = (await save(tester)).parts;
     expect(parts, hasLength(4));
     expect(parts.first, isA<Prepare>());
     expect(parts[2], isA<Rest>());
@@ -75,7 +82,7 @@ void main() {
     await pump(tester, const WorkoutEditorWidget());
     await add(tester, 'Repetitions');
     final fields = find.byType(TextInputField);
-    await tester.enterText(fields.first, 'Bench press');
+    await tester.enterText(fields.at(1), 'Bench press');
     await tester.pump();
     await tester.enterText(fields.last, '60 kg');
     await tester.pump();
@@ -92,15 +99,14 @@ void main() {
     await tester.tap(increase.last);
     await tester.pumpAndSettle();
 
-    final block = (await start(tester)).parts[1] as RepetitionBlock;
+    final plan = await save(tester);
+    final block = plan.parts[1] as RepetitionBlock;
     expect(block.name, 'Bench press');
     expect(block.reps, 11);
     expect(block.tempo, 4.s);
     expect(block.note, '60 kg');
 
-    await tester.tap(find.byTooltip('Next'));
-    await tester.pump();
-    await tester.pump(1.s);
+    await run(tester, plan);
     expect(find.text('BENCH PRESS'), findsOneWidget);
     expect(find.text('60 kg'), findsOneWidget);
     expect(find.text('1/11'), findsOneWidget);
@@ -117,12 +123,11 @@ void main() {
   ) async {
     await pump(tester, const WorkoutEditorWidget());
     await add(tester, 'Repetitions');
-    final block = (await start(tester)).parts[1] as RepetitionBlock;
+    final plan = await save(tester);
+    final block = plan.parts[1] as RepetitionBlock;
     expect(block.tempo, isNull);
 
-    await tester.tap(find.byTooltip('Next'));
-    await tester.pump();
-    await tester.pump(1.s);
+    await run(tester, plan);
     expect(find.text('10x'), findsOneWidget);
     expect(find.text('REPETITIONS'), findsOneWidget);
     expect(find.text('Done'), findsOneWidget);
@@ -131,10 +136,10 @@ void main() {
   testWidgets('a typed time counts without leaving the field', (tester) async {
     await pump(tester, const WorkoutEditorWidget());
     await add(tester, 'Work');
-    await tester.enterText(find.byType(TextField).at(2), '3');
-    await tester.enterText(find.byType(TextField).at(3), '20');
+    await tester.enterText(find.byType(TextField).at(3), '3');
+    await tester.enterText(find.byType(TextField).at(4), '20');
 
-    final work = (await start(tester)).parts[1] as Work;
+    final work = (await save(tester)).parts[1] as Work;
     expect(work.duration, 200.s);
   });
 
@@ -144,7 +149,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.all_inclusive).at(1));
     await tester.pumpAndSettle();
 
-    final work = (await start(tester)).parts[1] as Work;
+    final work = (await save(tester)).parts[1] as Work;
     expect(work.duration, isNull);
   });
 
@@ -164,7 +169,7 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
 
-    final group = (await start(tester)).parts[1] as WorkoutPartGroup;
+    final group = (await save(tester)).parts[1] as WorkoutPartGroup;
     expect(group.children, [isA<Rest>(), isA<Work>()]);
   });
 
@@ -175,7 +180,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.close).first);
     await tester.pumpAndSettle();
 
-    final parts = (await start(tester)).parts;
+    final parts = (await save(tester)).parts;
     expect(parts, [isA<Prepare>(), isA<Rest>(), isA<Finish>()]);
   });
 
@@ -204,8 +209,64 @@ void main() {
     expect(find.byType(WorkoutScreen), findsNothing);
   });
 
+  testWidgets('a plan needs a name', (tester) async {
+    await pump(tester, const WorkoutEditorWidget());
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.byType(WorkoutEditorWidget), findsOneWidget);
+    expect(await latest(tester, data.workouts.watchAll()), isEmpty);
+  });
+
+  testWidgets('a saved plan is edited further', (tester) async {
+    await pump(tester, const WorkoutEditorWidget());
+    await add(tester, 'Group');
+    await add(tester, 'Work');
+    final plan = await save(tester);
+
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(
+          MaterialPageRoute<void>(
+            builder: (context) => WorkoutEditorWidget(plan: plan),
+          ),
+        );
+    await tester.pumpAndSettle();
+    expect(find.text('My plan'), findsOneWidget);
+    // Into the group, where the ids have to go on from the highest.
+    await add(tester, 'Rest');
+
+    final edited = await save(tester);
+    expect(edited.id, plan.id);
+    expect(edited.parts, hasLength(3));
+    final group = edited.parts[1] as WorkoutPartGroup;
+    expect(group.children, [isA<Work>(), isA<Rest>()]);
+    expect({
+      1,
+      2,
+      group.id,
+      for (final c in group.children) c.id,
+    }, hasLength(5));
+  });
+
+  testWidgets('asks before the changes of a plan are lost', (tester) async {
+    await pump(tester, const WorkoutEditorWidget());
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(WorkoutEditorWidget), findsNothing);
+
+    await pump(tester, const WorkoutEditorWidget());
+    await add(tester, 'Work');
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard the changes?'), findsOneWidget);
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    expect(find.byType(WorkoutEditorWidget), findsNothing);
+    expect(await latest(tester, data.workouts.watchAll()), isEmpty);
+  });
+
   testWidgets('quick start runs and can be left', (tester) async {
-    await pump(tester, const HomeScreen(), locale: 'hu');
+    await pump(tester, const QuickStartScreen(), locale: 'hu');
     await tester.tap(find.text('Indítás'));
     await tester.pump();
     await tester.pump(1.s);
