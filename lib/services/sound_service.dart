@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:evostream/utils/integer_extension.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 
 class SoundService {
@@ -24,12 +24,12 @@ class SoundService {
     try {
       _soloud = SoLoud.instance;
       await _soloud!.init();
-      _initCompleter.complete();
     } catch (e) {
-      if (!_initCompleter.isCompleted) {
-        _initCompleter.completeError(e);
-      }
+      // A workout runs without sound rather than not at all.
+      debugPrint('No sound: $e');
+      _soloud = null;
     }
+    _initCompleter.complete();
   }
 
   Future<void> dispose() async {

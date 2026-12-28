@@ -4,18 +4,31 @@
 /// or `flutter test` to compare the screenshots to the golden files.
 library;
 
+import 'package:evostream/l10n/app_localizations.dart';
+import 'package:evostream/main.dart';
 import 'package:evostream/models/workout/workout.dart';
 import 'package:evostream/models/workout/workout_editor_screen.dart';
 import 'package:evostream/models/workout/workout_screen.dart';
 import 'package:evostream/screens/home_screen.dart';
 import 'package:evostream/utils/integer_extension.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golden_screenshot/golden_screenshot.dart';
 
 void main() {
   group('Screenshot:', () {
     TestWidgetsFlutterBinding.ensureInitialized();
+
+    setUp(() {
+      // There is no screen to keep awake.
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMessageHandler(
+            'dev.flutter.pigeon.wakelock_plus_platform_interface'
+            '.WakelockPlusApi.toggle',
+            (_) async => const StandardMessageCodec().encodeMessage([null]),
+          );
+    });
 
     _screenshot('1_home', home: const HomeScreen());
 
@@ -24,14 +37,12 @@ void main() {
       home: const WorkoutEditorWidget(),
       beforeScreenshot: (tester) async {
         Future<void> add(String label) async {
-          await tester.tap(find.byIcon(Icons.add).first);
+          await tester.tap(find.text('Add').first);
 
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 300));
 
-          await tester.tap(
-            find.widgetWithText(ListTile, label),
-          );
+          await tester.tap(find.text(label).last);
 
           await tester.pumpAndSettle();
         }
@@ -93,7 +104,7 @@ void main() {
         workout: Workout(
           name: 'NewWorkout',
           parts: [
-            Finish(),
+            Finish(null),
           ],
         ),
       ),
@@ -120,7 +131,10 @@ void _screenshot(
         await tester.pumpWidget(
           ScreenshotApp.withConditionalTitlebar(
             device: device,
-            title: 'Talk',
+            title: 'EvoStream',
+            theme: lightTheme,
+            localizationsDelegates: localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             home: home,
           ),
         );

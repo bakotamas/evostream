@@ -1,34 +1,45 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:evostream/models/workout/workout.dart';
+import 'package:evostream/models/workout/workout_step.dart';
 import 'package:evostream/services/sound_service.dart';
 import 'package:evostream/utils/integer_extension.dart';
-import 'package:evostream/utils/list_extension.dart';
-import 'package:evostream/utils/value_notifier_utils.dart';
+import 'package:splice_ui/splice_ui.dart';
 
 class WorkoutController {
   final Workout workout;
+  final SoundService _sounds;
 
   WorkoutController({
     required this.workout,
-  });
+    SoundService? sounds,
+  }) : _sounds = sounds ?? SoundService();
 
-  late final Duration workoutDuration = _getTotalDuration();
+  late final List<WorkoutStep> steps = expandParts(workout.parts);
 
-  late SimpleWorkoutPart? current = _getCurrent();
-  List<StackFrame> groupStack = [];
-  int pointer = 0;
+  late final Duration workoutDuration = steps.fold(
+    Duration.zero,
+    (total, step) => total + (step.part.duration ?? Duration.zero),
+  );
 
-  Timer? timer;
-  DateTime? lastTick;
-  DateTime? start;
+  int _index = 0;
 
-  Duration totalElapsed = Duration.zero;
+  WorkoutStep? get currentStep => steps.elementAtOrNull(_index);
+  SimpleWorkoutPart? get current => currentStep?.part;
+
+  /// The rounds the current step is in, from the outermost group inwards.
+  List<WorkoutRound> get path => currentStep?.path ?? const [];
+
+  Timer? _timer;
+  DateTime? _lastTick;
+  int? _lastBeepSecond;
+
   Duration currentElapsed = Duration.zero;
 
-  final tickNotifier = TickNotifier();
-  final stateNotifier = TickNotifier();
+  final tickNotifier = SignalNotifier();
+  final stateNotifier = SignalNotifier();
 
   bool running = false;
 
@@ -36,399 +47,160 @@ class WorkoutController {
     if (running) return;
 
     running = true;
-    lastTick = DateTime.now();
+    _lastTick = clock.now();
+    _timer ??= Timer.periodic(40.ms, _tick);
 
-    start ??= DateTime.now();
-    timer ??= Timer.periodic(40.ms, tick);
-
-    stateNotifier.tick();
+    stateNotifier.signal();
   }
 
   void pause() {
     running = false;
 
-    stateNotifier.tick();
+    stateNotifier.signal();
   }
 
+  /// Back to the start, paused.
   void stop() {
     running = false;
-    timer?.cancel();
-    timer = null;
-    pointer = 0;
-    groupStack.clear();
-    current = _getCurrent();
+    _timer?.cancel();
+    _timer = null;
+    _index = 0;
     currentElapsed = Duration.zero;
-    totalElapsed = Duration.zero;
-    start = null;
-    lastTick = null;
+    _lastTick = null;
+    _lastBeepSecond = null;
 
-    stateNotifier.tick();
+    stateNotifier.signal();
   }
 
   void dispose() {
-    timer?.cancel();
-    timer = null;
+    _timer?.cancel();
+    _timer = null;
     tickNotifier.dispose();
     stateNotifier.dispose();
   }
 
-  int? lastBeepSecond;
-  void tick(_) {
+  void _tick(_) {
     if (!running) return;
 
-    final now = DateTime.now();
-    if (lastTick != null) {
-      final diff = now.difference(lastTick!);
-      currentElapsed += diff;
-      totalElapsed += diff;
-    }
-    lastTick = now;
+    final now = clock.now();
+    currentElapsed += now.difference(_lastTick ?? now);
+    _lastTick = now;
 
-    Duration? remaining;
-    if (current?.duration != null) {
-      remaining = current!.duration! - currentElapsed;
-    }
+    _advanceElapsed();
+    if (!running) return;
 
-    if (remaining != null) {
-      if (remaining <= Duration.zero) {
-        next();
-      }
-
-      final secondsLeft = remaining.inSeconds;
-      if (secondsLeft <= 2 && secondsLeft >= 0) {
-        if (lastBeepSecond != secondsLeft) {
-          lastBeepSecond = secondsLeft;
-          SoundService().beep();
-        }
+    final duration = current?.duration;
+    if (duration != null) {
+      final secondsLeft = (duration - currentElapsed).inSeconds;
+      if (secondsLeft <= 2 && _lastBeepSecond != secondsLeft) {
+        _lastBeepSecond = secondsLeft;
+        _sounds.beep();
       }
     }
 
-    tickNotifier.tick();
+    tickNotifier.signal();
   }
 
-  void next() {
-    _moveNext();
-    final current = _getCurrent();
-    if (current == null) {
-      stop();
-      return;
+  /// Moves past the steps whose time is up. The time run over counts towards
+  /// the next step, so the workout keeps to the clock.
+  void _advanceElapsed() {
+    var index = _index;
+    var elapsed = currentElapsed;
+    while (index < steps.length) {
+      final duration = steps[index].part.duration;
+      if (duration == null || elapsed < duration) break;
+      elapsed -= duration;
+      index++;
     }
-    this.current = current;
-    currentElapsed = Duration.zero;
-
-    stateNotifier.tick();
-
-    lastBeepSecond = null;
-    current.playSound();
+    if (index != _index) _goTo(index, elapsed: elapsed);
   }
 
-  void previous() {
-    _movePrevious();
-    final current = _getCurrent();
-    if (current == null) {
-      stop();
-      return;
-    }
-    this.current = current;
-    currentElapsed = Duration.zero;
+  void next() => _goTo(_index + 1);
 
-    stateNotifier.tick();
+  void previous() => _goTo(_index - 1);
 
-    lastBeepSecond = null;
-    current.playSound();
-  }
-
+  /// Jumps to the first occurrence of [part].
   void move(SimpleWorkoutPart part) {
-    final index = workout.parts.indexOf(part);
-    if (index == -1) {
+    _goTo(steps.indexWhere((step) => step.part.id == part.id));
+  }
+
+  void _goTo(int index, {Duration elapsed = Duration.zero}) {
+    if (index < 0 || index >= steps.length) {
       stop();
       return;
     }
-    groupStack.clear();
-    for (var i = 0; i < index; i++) {
-      final target = workout.parts[i];
-      if (target is WorkoutPartGroup) {
-        groupStack.add(StackFrame(target));
-      }
-      if (target is WorkoutPartGroupEnd) {
-        if (groupStack.isEmpty) {
-          stop();
-          return;
-        }
-        groupStack.removeLast();
-      }
-    }
 
-    pointer = index;
-    current = part;
-    currentElapsed = Duration.zero;
+    _index = index;
+    currentElapsed = elapsed;
+    _lastBeepSecond = null;
 
-    stateNotifier.tick();
+    stateNotifier.signal();
 
-    lastBeepSecond = null;
-    current?.playSound();
-  }
-
-  SimpleWorkoutPart? _getCurrent() {
-    if (pointer >= workout.parts.length) {
-      return null;
-    }
-
-    final part = workout.parts.tryGet(pointer);
-
-    if (part is SimpleWorkoutPart) {
-      return part;
-    }
-
-    return null;
-  }
-
-  void _moveNext() {
-    int? maxAllowedPointer;
-    pointer++;
-    for (var i = pointer; i < workout.parts.length; i++) {
-      if (maxAllowedPointer != null && i >= maxAllowedPointer) {
-        stop();
-        return;
-      }
-
-      final target = workout.parts.tryGet(i);
-
-      if (target == null) {
-        stop();
-        return;
-      }
-
-      switch (target) {
-        case SimpleWorkoutPart part:
-          maxAllowedPointer = null;
-          current = part;
-          pointer = i;
-          return;
-        case WorkoutPartGroup group:
-          groupStack.add(StackFrame(group));
-        case WorkoutPartGroupEnd _:
-          if (groupStack.isEmpty) {
-            stop();
-            return;
-          }
-          final frame = groupStack.last;
-          if (frame.iterator >= frame.group.repeat - 1) {
-            groupStack.removeLast();
-          } else {
-            maxAllowedPointer = i;
-            groupStack.last.iterator++;
-            i = workout.parts.indexOf(frame.group);
-          }
-      }
+    switch (steps[index].part) {
+      case Work _:
+        _sounds.startBeep();
+      case Rest _:
+        _sounds.endBeep();
+      case Finish _:
+        _sounds.finishBeep();
+      case Prepare _:
+        break;
     }
   }
 
-  void _movePrevious() {
-    int? minAllowedPointer;
-    pointer--;
-    for (var i = pointer; i >= 0; i--) {
-      if (minAllowedPointer != null && i <= minAllowedPointer) {
-        stop();
-        return;
-      }
-
-      final target = workout.parts.tryGet(i);
-
-      if (target == null) {
-        stop();
-        return;
-      }
-
-      switch (target) {
-        case SimpleWorkoutPart part:
-          current = part;
-          pointer = i;
-          return;
-        case WorkoutPartGroup _:
-          if (groupStack.isEmpty) {
-            stop();
-            return;
-          }
-          final frame = groupStack.last;
-          if (frame.iterator > 0) {
-            minAllowedPointer = i;
-            groupStack.last.iterator--;
-            i = _findGroupEndIndex(i);
-          } else {
-            groupStack.removeLast();
-          }
-        case WorkoutPartGroupEnd _:
-          final maybeGroup = workout.parts.tryGet(_findGroupIndex(i));
-          if (maybeGroup case WorkoutPartGroup group) {
-            groupStack.add(
-              StackFrame(
-                group,
-                iterator: group.repeat - 1,
-              ),
-            );
-          } else {
-            stop();
-            return;
-          }
-      }
-    }
+  /// Moves to the next round of [group], at the same part and time in it, or
+  /// to the start of the round with [reset].
+  void nextRound(WorkoutPartGroup group, {bool reset = false}) {
+    _changeRound(group, 1, reset);
   }
 
-  int _findGroupEndIndex(int index) {
-    int counter = 0;
-    for (var i = index + 1; i < workout.parts.length; i++) {
-      final target = workout.parts.tryGet(i);
-
-      if (target == null) {
-        return -1;
-      }
-
-      if (target is WorkoutPartGroup) {
-        counter++;
-      }
-
-      if (target is WorkoutPartGroupEnd) {
-        if (counter > 0) {
-          counter--;
-        } else {
-          return i;
-        }
-      }
-    }
-
-    return -1;
+  /// Like [nextRound], one round back.
+  void previousRound(WorkoutPartGroup group, {bool reset = false}) {
+    _changeRound(group, -1, reset);
   }
 
-  int _findGroupIndex(int index) {
-    int counter = 0;
-    for (var i = index - 1; i >= 0; i--) {
-      final target = workout.parts.tryGet(i);
+  void _changeRound(WorkoutPartGroup group, int by, bool reset) {
+    final depth = path.indexWhere((round) => round.group.id == group.id);
+    if (depth == -1) return;
 
-      if (target == null) {
-        return -1;
-      }
+    final round = path[depth].index + by;
+    if (round < 0 || round >= group.repeat) return;
 
-      if (target is WorkoutPartGroup) {
-        if (counter > 0) {
-          counter--;
-        } else {
-          return i;
-        }
-      }
+    final stepsPerRound =
+        countSteps(group.children) + (group.rest == null ? 0 : 1);
+    final target = _index + by * stepsPerRound;
 
-      if (target is WorkoutPartGroupEnd) {
-        counter++;
-      }
-    }
-
-    return -1;
-  }
-
-  void nextRound(
-    WorkoutPartGroup group, {
-    bool reset = false,
-  }) {
-    _iterateNext(group, reset);
-    if (reset) {
-      pointer = workout.parts.indexOf(group);
-      next();
-    }
-
-    stateNotifier.tick();
-  }
-
-  void previousRound(
-    WorkoutPartGroup group, {
-    bool reset = false,
-  }) {
-    _iteratePrevious(group, reset);
-    if (reset) {
-      pointer = workout.parts.indexOf(group);
-      next();
-    }
-
-    stateNotifier.tick();
-  }
-
-  void _iterateNext(
-    WorkoutPartGroup group,
-    bool reset,
-  ) {
-    final frame = groupStack.firstWhereOrNull(
-      (f) => f.group == group,
-    );
-
-    if (frame == null || frame.iterator >= group.repeat - 1) {
+    // The last round has no rest after it, so there may be no same part.
+    if (!reset && steps.elementAtOrNull(target)?.part.id == current?.id) {
+      _index = target;
+      stateNotifier.signal();
       return;
     }
 
-    frame.iterator++;
-    final stackIndex = groupStack.indexOf(frame);
-    if (reset) {
-      groupStack.removeRange(stackIndex + 1, groupStack.length);
+    var roundStart = _index;
+    while (roundStart > 0 && _inSameRound(roundStart - 1, depth)) {
+      roundStart--;
     }
+    _goTo(roundStart + by * stepsPerRound);
   }
 
-  void _iteratePrevious(
-    WorkoutPartGroup group,
-    bool reset,
-  ) {
-    final frame = groupStack.firstWhereOrNull(
-      (f) => f.group == group,
-    );
-
-    if (frame == null || frame.iterator <= 0) {
-      return;
-    }
-
-    frame.iterator--;
-    final stackIndex = groupStack.indexOf(frame);
-    if (reset) {
-      groupStack.removeRange(stackIndex + 1, groupStack.length);
-    }
-  }
-
-  Duration _getTotalDuration() {
-    Duration total = Duration.zero;
-    List<int> multiplierStack = [];
-    for (var i = 0; i < workout.parts.length; i++) {
-      final target = workout.parts[i];
-
-      switch (target) {
-        case SimpleWorkoutPart part:
-          int multiplier = multiplierStack.lastOrNull ?? 1;
-          total += (part.duration ?? Duration.zero) * multiplier;
-        case WorkoutPartGroup group:
-          multiplierStack.add(group.repeat);
-          total += (group.rest?.duration ?? Duration.zero) * (group.repeat - 1);
-        case WorkoutPartGroupEnd _:
-          multiplierStack.removeLast();
+  /// Whether the step at [index] is in the same round as the current one, of
+  /// the group at [depth] and of those around it.
+  bool _inSameRound(int index, int depth) {
+    final other = steps[index].path;
+    if (other.length <= depth) return false;
+    for (var i = 0; i <= depth; i++) {
+      if (other[i].group.id != path[i].group.id ||
+          other[i].index != path[i].index) {
+        return false;
       }
     }
-    return total;
+    return true;
   }
 
   double get progress {
-    if (current?.duration == null || current!.duration!.inMilliseconds == 0) {
-      return 0;
-    }
-    return currentElapsed.inMilliseconds / current!.duration!.inMilliseconds;
+    final duration = current?.duration;
+    if (duration == null || duration == Duration.zero) return 0;
+    return currentElapsed.inMilliseconds / duration.inMilliseconds;
   }
-
-  String get path {
-    return groupStack
-        .map((f) => 'Set ${f.iterator + 1}/${f.group.repeat}')
-        .join(' > ');
-  }
-}
-
-class StackFrame {
-  final WorkoutPartGroup group;
-  int iterator;
-
-  StackFrame(
-    this.group, {
-    this.iterator = 0,
-  });
 }

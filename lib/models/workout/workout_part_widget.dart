@@ -1,317 +1,193 @@
 import 'package:collection/collection.dart';
-import 'package:evostream/components/circle_box.dart';
-import 'package:evostream/components/def_button.dart';
+import 'package:evostream/l10n/app_localizations.dart';
 import 'package:evostream/models/workout/tree_line_part_painter.dart';
 import 'package:evostream/models/workout/workout.dart';
 import 'package:evostream/models/workout/workout_controller.dart';
-import 'package:evostream/utils/duration_Extension.dart';
-import 'package:evostream/utils/global_utils.dart';
-import 'package:evostream/utils/text_style_extension.dart';
+import 'package:evostream/models/workout/workout_part_label.dart';
+import 'package:evostream/utils/duration_extension.dart';
 import 'package:flutter/material.dart';
+import 'package:splice_ui/extensions.dart';
+import 'package:splice_ui/splice_ui.dart';
 
-abstract class WorkoutPartWidget extends StatefulWidget {
-  final WorkoutPart part;
-  final WorkoutController controller;
-  final int indent;
-  final TreeLineType treeLineType;
+/// A row for each of [parts] and, below a group, for each part in it, its
+/// rest last.
+List<Widget> buildPartRows(
+  List<WorkoutPart> parts,
+  WorkoutController controller, {
+  int indent = 0,
+}) {
+  return [
+    for (final (index, part) in parts.indexed) ...[
+      _PartRow(
+        part: part,
+        controller: controller,
+        indent: indent,
+        isLast: index == parts.length - 1,
+      ),
+      if (part is WorkoutPartGroup)
+        ...buildPartRows(
+          [...part.children, ?part.rest],
+          controller,
+          indent: indent + 1,
+        ),
+    ],
+  ];
+}
 
-  const WorkoutPartWidget({
+class _PartRow extends StatelessWidget {
+  const _PartRow({
     required this.part,
     required this.controller,
     required this.indent,
-    required this.treeLineType,
-    super.key,
+    required this.isLast,
   });
 
-  factory WorkoutPartWidget.from(
-    WorkoutPart part, {
-    required WorkoutController controller,
-    required int indent,
-    required TreeLineType treeLineType,
-  }) {
-    return switch (part) {
-      SimpleWorkoutPart p => SimpleWorkoutPartWidget(
-        part: p,
-        controller: controller,
-        indent: indent,
-        treeLineType: treeLineType,
-      ),
-      WorkoutPartGroup g => WorkoutPartGroupWidget(
-        part: g,
-        controller: controller,
-        indent: indent,
-        treeLineType: treeLineType,
-      ),
-      WorkoutPartGroupEnd g => WorkoutPartGroupEndWidget(
-        part: g,
-        controller: controller,
-        indent: indent,
-        treeLineType: treeLineType,
-      ),
-    };
-  }
-}
-
-class SimpleWorkoutPartWidget extends WorkoutPartWidget {
-  const SimpleWorkoutPartWidget({
-    required SimpleWorkoutPart super.part,
-    required super.controller,
-    required super.indent,
-    required super.treeLineType,
-    super.key,
-  });
-
-  @override
-  State<SimpleWorkoutPartWidget> createState() =>
-      _SimpleWorkoutPartWidgetState();
-}
-
-class _SimpleWorkoutPartWidgetState extends State<SimpleWorkoutPartWidget> {
-  late bool isActive = false;
-
-  @override
-  initState() {
-    super.initState();
-    update();
-    widget.controller.stateNotifier.addListener(update);
-  }
-
-  void update() {
-    bool nowActive = widget.controller.current == widget.part;
-    if (isActive != nowActive) {
-      setState(() {
-        isActive = nowActive;
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    widget.controller.stateNotifier.removeListener(update);
-    super.dispose();
-  }
+  final WorkoutPart part;
+  final WorkoutController controller;
+  final int indent;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
-    SimpleWorkoutPart part = widget.part as SimpleWorkoutPart;
-
-    List<TreeLineType> treeLineTypes = List.generate(
-      widget.indent,
-      (_) => TreeLineType.line,
-    )..add(widget.treeLineType);
-
-    return InkWell(
-      onTap: () {
-        widget.controller.move(part);
-      },
-      child: Container(
-        height: 48,
-        color: isActive ? Colors.white12 : null,
-        child: Row(
-          crossAxisAlignment: .stretch,
-          children: [
-            ...treeLineTypes.map((e) {
-              return AspectRatio(
-                aspectRatio: 0.5,
-                child: CustomPaint(
-                  painter: TreeLinePainter(type: e),
-                ),
-              );
-            }),
-            Expanded(
-              child: Row(
-                spacing: 8,
-                children: [
-                  AspectRatio(
-                    aspectRatio: 0.5,
-                    child: Center(
-                      child: CircleBox(
-                        size: 16,
-                        color: part.getColor(),
-                      ),
-                    ),
-                  ),
-                  Container(
-                    padding: const .symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white12,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      part.duration?.formatSecondsOrMs() ?? '∞',
-                      style: DefText.n.semiBold.c(Colors.white),
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      part.getName().toUpperCase(),
-                      style: DefText.n.c(Colors.grey.shade300),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class WorkoutPartGroupWidget extends WorkoutPartWidget {
-  const WorkoutPartGroupWidget({
-    required WorkoutPartGroup super.part,
-    required super.controller,
-    required super.indent,
-    required super.treeLineType,
-    super.key,
-  });
-
-  @override
-  State<WorkoutPartGroupWidget> createState() => _WorkoutPartGroupWidgetState();
-}
-
-class _WorkoutPartGroupWidgetState extends State<WorkoutPartGroupWidget> {
-  int? currentIteration;
-
-  @override
-  initState() {
-    super.initState();
-    update();
-    widget.controller.stateNotifier.addListener(update);
-  }
-
-  void update() {
-    StackFrame? frame = widget.controller.groupStack.firstWhereOrNull(
-      (element) => element.group == widget.part,
-    );
-    int? nowIteration = frame?.iterator;
-    if (currentIteration != nowIteration) {
-      setState(() {
-        currentIteration = nowIteration;
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    widget.controller.stateNotifier.removeListener(update);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    WorkoutPartGroup group = widget.part as WorkoutPartGroup;
-
-    List<TreeLineType> treeLineTypes = List.generate(
-      widget.indent,
-      (_) => TreeLineType.line,
-    )..add(widget.treeLineType);
-
-    return SizedBox(
+    final part = this.part;
+    final row = Container(
       height: 48,
+      color: part.id == controller.current?.id ? Colors.white12 : null,
       child: Row(
         crossAxisAlignment: .stretch,
         children: [
-          ...treeLineTypes.map((e) {
-            return AspectRatio(
-              aspectRatio: 0.5,
-              child: CustomPaint(
-                painter: TreeLinePainter(type: e),
-              ),
-            );
-          }),
+          for (var i = 0; i < indent; i++) const _TreeLine(.line),
+          _TreeLine(isLast ? .endNode : .node),
           Expanded(
-            child: Row(
-              spacing: 8,
-              children: [
-                AspectRatio(
-                  aspectRatio: 0.5,
-                  child: Stack(
-                    fit: .expand,
-                    children: [
-                      CustomPaint(
-                        painter: TreeLinePainter(type: .groupNode),
-                      ),
-                      const Center(
-                        child: CircleBox(
-                          size: 16,
-                          borderColor: Colors.white54,
-                          borderWidth: 4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    '${group.repeat}x',
-                    style: DefText.n.c(Colors.grey.shade300),
-                  ),
-                ),
-                if (currentIteration != null)
-                  Padding(
-                    padding: const .symmetric(horizontal: 8),
-                    child: Row(
-                      children: [
-                        DefButton.icon(
-                          icon: Icons.chevron_left,
-                          size: .small,
-                          color: Colors.white,
-                          onPressed: () {
-                            widget.controller.previousRound(group);
-                          },
-                          onLongPress: () {
-                            widget.controller.previousRound(group, reset: true);
-                          },
-                        ),
-                        Text(
-                          '${currentIteration! + 1} / ${group.repeat}',
-                          style: DefText.s.c(Colors.grey.shade300),
-                        ),
-                        DefButton.icon(
-                          icon: Icons.chevron_right,
-                          size: .small,
-                          color: Colors.white,
-                          onPressed: () {
-                            widget.controller.nextRound(group);
-                          },
-                          onLongPress: () {
-                            widget.controller.nextRound(group, reset: true);
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
+            child: switch (part) {
+              SimpleWorkoutPart _ => _SimplePartContent(part),
+              WorkoutPartGroup _ => _GroupContent(part, controller),
+            },
           ),
         ],
       ),
     );
+    if (part is! SimpleWorkoutPart) return row;
+    return InkWell(onTap: () => controller.move(part), child: row);
   }
 }
 
-class WorkoutPartGroupEndWidget extends WorkoutPartWidget {
-  const WorkoutPartGroupEndWidget({
-    required WorkoutPartGroupEnd super.part,
-    required super.controller,
-    required super.indent,
-    required super.treeLineType,
-    super.key,
-  });
+class _TreeLine extends StatelessWidget {
+  const _TreeLine(this.type);
 
-  @override
-  State<WorkoutPartGroupEndWidget> createState() =>
-      _WorkoutPartGroupEndWidgetState();
-}
+  final TreeLineType type;
 
-class _WorkoutPartGroupEndWidgetState extends State<WorkoutPartGroupEndWidget> {
   @override
   Widget build(BuildContext context) {
-    return const SizedBox();
+    return AspectRatio(
+      aspectRatio: .5,
+      child: CustomPaint(painter: TreeLinePainter(type: type)),
+    );
+  }
+}
+
+class _SimplePartContent extends StatelessWidget {
+  const _SimplePartContent(this.part);
+
+  final SimpleWorkoutPart part;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final DesignTokens(:typography, :radii) = context.tokens;
+    return Row(
+      spacing: 8,
+      children: [
+        AspectRatio(
+          aspectRatio: .5,
+          child: CircleBox(size: 16, color: part.getColor()).centered(),
+        ),
+        Container(
+          padding: const .symmetric(horizontal: 8, vertical: 2),
+          decoration: ShapeDecoration(
+            color: Colors.white12,
+            shape: radii.sm.shape(),
+          ),
+          child: Text(
+            part.duration?.formatSecondsOrMs() ?? '∞',
+            style: typography.md.semiBold.c(Colors.white),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            part.label(l10n).toUpperCase(),
+            style: typography.md.c(Colors.grey.shade300),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _GroupContent extends StatelessWidget {
+  const _GroupContent(this.group, this.controller);
+
+  final WorkoutPartGroup group;
+  final WorkoutController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final typography = context.tokens.typography;
+    final tone = context.tokens.colors.neutral.copyWith(content: Colors.white);
+    final round = controller.path.firstWhereOrNull(
+      (round) => round.group.id == group.id,
+    );
+    return Row(
+      spacing: 8,
+      children: [
+        AspectRatio(
+          aspectRatio: .5,
+          child: Stack(
+            fit: .expand,
+            children: [
+              CustomPaint(painter: TreeLinePainter(type: .groupNode)),
+              const Center(
+                child: CircleBox(
+                  size: 16,
+                  border: BorderSide(color: Colors.white54, width: 4),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: Text(
+            '${group.repeat}x',
+            style: typography.md.c(Colors.grey.shade300),
+          ),
+        ),
+        if (round != null)
+          Row(
+            children: [
+              Button.icon(
+                icon: Icons.chevron_left,
+                size: .sm,
+                tone: tone,
+                tooltip: l10n.previousRound,
+                onPressed: () => controller.previousRound(group),
+                onLongPress: () => controller.previousRound(group, reset: true),
+              ),
+              Text(
+                '${round.index + 1} / ${group.repeat}',
+                style: typography.sm.c(Colors.grey.shade300),
+              ),
+              Button.icon(
+                icon: Icons.chevron_right,
+                size: .sm,
+                tone: tone,
+                tooltip: l10n.nextRound,
+                onPressed: () => controller.nextRound(group),
+                onLongPress: () => controller.nextRound(group, reset: true),
+              ),
+            ],
+          ).padded(const .symmetric(horizontal: 8)),
+      ],
+    );
   }
 }

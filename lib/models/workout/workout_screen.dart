@@ -1,17 +1,16 @@
-import 'package:evostream/components/circle_box.dart';
-import 'package:evostream/components/def_button.dart';
-import 'package:evostream/main.dart';
+import 'package:evostream/l10n/app_localizations.dart';
 import 'package:evostream/models/workout/tree_line_part_painter.dart';
 import 'package:evostream/models/workout/workout.dart';
 import 'package:evostream/models/workout/workout_controller.dart';
+import 'package:evostream/models/workout/workout_part_label.dart';
 import 'package:evostream/models/workout/workout_part_widget.dart';
-import 'package:evostream/utils/color_extension.dart';
-import 'package:evostream/utils/duration_Extension.dart';
-import 'package:evostream/utils/global_utils.dart';
+import 'package:evostream/models/workout/workout_step.dart';
+import 'package:evostream/utils/duration_extension.dart';
 import 'package:evostream/utils/integer_extension.dart';
-import 'package:evostream/utils/list_extension.dart';
-import 'package:evostream/utils/text_style_extension.dart';
 import 'package:flutter/material.dart';
+import 'package:splice_ui/extensions.dart';
+import 'package:splice_ui/splice_ui.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 class WorkoutScreen extends StatefulWidget {
   const WorkoutScreen({
@@ -27,12 +26,11 @@ class WorkoutScreen extends StatefulWidget {
 
 class _WorkoutScreenState extends State<WorkoutScreen> {
   late final WorkoutController controller;
-  bool collapsed = true;
 
   @override
   void initState() {
     super.initState();
-    // WakelockPlus.enable();
+    WakelockPlus.enable();
     controller = WorkoutController(
       workout: widget.workout,
     );
@@ -43,7 +41,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
   @override
   dispose() {
-    // WakelockPlus.disable();
+    WakelockPlus.disable();
     controller.dispose();
     super.dispose();
   }
@@ -70,24 +68,13 @@ class WorkoutDisplay extends StatefulWidget {
 }
 
 class _WorkoutDisplayState extends State<WorkoutDisplay> {
-  Color? color;
-  String? title;
-  Duration? duration;
-
   @override
   void initState() {
     super.initState();
-    update();
     widget.controller.stateNotifier.addListener(update);
   }
 
-  void update() {
-    setState(() {
-      color = widget.controller.current?.getColor();
-      title = widget.controller.current?.getName();
-      duration = widget.controller.current?.duration;
-    });
-  }
+  void update() => setState(() {});
 
   @override
   void dispose() {
@@ -97,11 +84,28 @@ class _WorkoutDisplayState extends State<WorkoutDisplay> {
 
   @override
   Widget build(BuildContext context) {
-    List<StackFrame> groupStack = widget.controller.groupStack;
-    Color color = this.color ?? Colors.grey;
-    Color dark5 = color.darken(5);
-    Color dark25 = color.darken(25);
-    Color dark50 = color.darken(50);
+    final l10n = AppLocalizations.of(context);
+    final DesignTokens(:typography, :radii) = context.tokens;
+    final current = widget.controller.current;
+    final path = widget.controller.path;
+    final duration = current?.duration;
+    final color = current?.getColor() ?? Colors.grey;
+    final dark5 = color.darken(.05);
+    final dark25 = color.darken(.25);
+    final dark50 = color.darken(.45);
+
+    // The screen has the color of the part, not of the theme, so the buttons
+    // on it do not follow the theme either.
+    final tone = Tone(
+      solid: dark25,
+      onSolid: Colors.white,
+      soft: dark5,
+      tint: dark5,
+      content: dark50,
+    );
+    final overlayTone = widget.controller.running
+        ? tone
+        : tone.copyWith(soft: dark25, content: color);
 
     return AnimatedContainer(
       duration: 300.ms,
@@ -115,55 +119,21 @@ class _WorkoutDisplayState extends State<WorkoutDisplay> {
                 const SizedBox(height: 56),
                 SizedBox(
                   height: 60,
-                  child: groupStack.isNotEmpty
-                      ? Wrap(
-                          alignment: .center,
-                          runAlignment: .center,
-                          spacing: 4,
-                          runSpacing: 4,
-                          children: [
-                            ...widget.controller.groupStack
-                                .sublist(
-                                  0,
-                                  widget.controller.groupStack.length - 1,
-                                )
-                                .map((e) {
-                                  return Container(
-                                    padding: const .symmetric(
-                                      horizontal: 8,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      borderRadius: DefRadius.standard,
-                                      border: Border.all(
-                                        width: 1,
-                                        color: dark5,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      '${e.iterator + 1}/${e.group.repeat}',
-                                      style: DefText.s.semiBold.c(dark25),
-                                    ),
-                                  );
-                                }),
-                            Container(
-                              padding: const .symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                borderRadius: DefRadius.standard,
-                                border: Border.all(width: 1, color: dark5),
-                                color: dark5,
-                              ),
-                              child: Text(
-                                '${groupStack.last.iterator + 1}/${groupStack.last.group.repeat}',
-                                style: DefText.s.semiBold.c(dark50),
-                              ),
-                            ),
-                          ],
-                        )
-                      : null,
+                  child: Wrap(
+                    alignment: .center,
+                    runAlignment: .center,
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final round in path)
+                        _RoundChip(
+                          round: round,
+                          innermost: round == path.last,
+                          color: dark5,
+                          textColor: round == path.last ? dark50 : dark25,
+                        ),
+                    ],
+                  ),
                 ),
                 Expanded(
                   child: Center(
@@ -173,9 +143,9 @@ class _WorkoutDisplayState extends State<WorkoutDisplay> {
                         fit: .expand,
                         alignment: .center,
                         children: [
-                          ValueListenableBuilder(
-                            valueListenable: widget.controller.tickNotifier,
-                            builder: (context, value, child) {
+                          ListenableBuilder(
+                            listenable: widget.controller.tickNotifier,
+                            builder: (context, child) {
                               return CircularProgressIndicator(
                                 value: widget.controller.progress,
                                 color: dark25,
@@ -191,13 +161,12 @@ class _WorkoutDisplayState extends State<WorkoutDisplay> {
                             child: Column(
                               mainAxisAlignment: .center,
                               children: [
-                                ValueListenableBuilder(
-                                  valueListenable:
-                                      widget.controller.tickNotifier,
-                                  builder: (context, value, child) {
+                                ListenableBuilder(
+                                  listenable: widget.controller.tickNotifier,
+                                  builder: (context, child) {
                                     return Text(
                                       duration != null
-                                          ? (duration! -
+                                          ? (duration -
                                                     widget
                                                         .controller
                                                         .currentElapsed)
@@ -206,16 +175,16 @@ class _WorkoutDisplayState extends State<WorkoutDisplay> {
                                                 .format(
                                                   .ms,
                                                 ),
-                                      style: DefText.n
+                                      style: typography.md
                                           .fs(56)
                                           .extraBold
-                                          .tabular
+                                          .tabularFigures
                                           .c(duration == null ? dark5 : dark50),
                                     );
                                   },
                                 ),
                                 Material(
-                                  borderRadius: DefRadius.medium,
+                                  shape: radii.md.shape(),
                                   color: dark5,
                                   child: Padding(
                                     padding: const .symmetric(
@@ -224,9 +193,9 @@ class _WorkoutDisplayState extends State<WorkoutDisplay> {
                                     ),
                                     child: Text(
                                       duration != null
-                                          ? duration!.formatSecondsOrMs()
-                                          : 'Indeterminate',
-                                      style: DefText.n.extraBold.c(dark50),
+                                          ? duration.formatSecondsOrMs()
+                                          : l10n.indeterminate,
+                                      style: typography.md.extraBold.c(dark50),
                                     ),
                                   ),
                                 ),
@@ -236,17 +205,17 @@ class _WorkoutDisplayState extends State<WorkoutDisplay> {
                           if (duration == null)
                             Align(
                               alignment: .bottomCenter,
-                              child: DefButton.surface(
-                                label: widget.controller.current is Finish
-                                    ? 'Exit'
-                                    : 'Next',
-                                size: .medium,
-                                onPressed: widget.controller.current is Finish
+                              child: Button.surface(
+                                label: current is Finish
+                                    ? l10n.exit
+                                    : l10n.next,
+                                onPressed: current is Finish
                                     ? () {
                                         Navigator.of(context).pop();
                                       }
                                     : widget.controller.next,
-                                color: dark25,
+                                backgroundColor: Colors.white,
+                                tone: tone,
                               ),
                             ),
                         ],
@@ -255,8 +224,8 @@ class _WorkoutDisplayState extends State<WorkoutDisplay> {
                   ),
                 ),
                 Text(
-                  title?.toUpperCase() ?? '',
-                  style: DefText.n.fs(36).extraBold.c(dark50),
+                  current?.label(l10n).toUpperCase() ?? '',
+                  style: typography.md.fs(36).extraBold.c(dark50),
                 ),
                 const SizedBox(height: 96),
               ],
@@ -274,8 +243,8 @@ class _WorkoutDisplayState extends State<WorkoutDisplay> {
                   child: Padding(
                     padding: const .only(top: 100),
                     child: Text(
-                      'Paused'.toUpperCase(),
-                      style: DefText.n.black.fs(48).c(color),
+                      l10n.paused.toUpperCase(),
+                      style: typography.md.black.fs(48).c(color),
                     ),
                   ),
                 ),
@@ -291,26 +260,27 @@ class _WorkoutDisplayState extends State<WorkoutDisplay> {
                 child: Row(
                   mainAxisAlignment: .spaceBetween,
                   children: [
-                    DefButton.icon(
+                    Button.icon(
                       icon: Icons.menu,
-                      color: widget.controller.running ? dark50 : color,
+                      tooltip: l10n.workoutParts,
+                      tone: overlayTone,
                       type: .tonal,
                       onPressed: () {
                         Scaffold.of(context).openDrawer();
                       },
                     ),
-                    DefButton.icon(
+                    Button.icon(
                       icon: Icons.close,
                       type: .tonal,
-                      color: widget.controller.running ? dark50 : color,
+                      tooltip: l10n.exitWorkout,
+                      tone: overlayTone,
                       onPressed: () async {
-                        bool sure = await confirm(
-                          context,
-                          title: 'Exit workout',
-                          message: 'Are you sure?',
-                        );
-                        if (sure) {
-                          Navigator.of(nKey.currentContext!).pop();
+                        final sure = await DialogBuilder(
+                          title: l10n.exitWorkout,
+                          message: l10n.exitWorkoutMessage,
+                        ).confirm(context, confirmLabel: l10n.exit);
+                        if (sure && context.mounted) {
+                          Navigator.of(context).pop();
                         }
                       },
                     ),
@@ -327,41 +297,49 @@ class _WorkoutDisplayState extends State<WorkoutDisplay> {
                 padding: const .all(8),
                 child: Container(
                   height: 80,
-                  decoration: BoxDecoration(
+                  decoration: ShapeDecoration(
                     color: dark5,
-                    borderRadius: DefRadius.medium,
+                    shape: radii.md.shape(),
                   ),
                   child: Row(
                     spacing: 8,
                     mainAxisAlignment: .center,
                     children: [
-                      DefButton.icon(
+                      Button.icon(
                         type: .surface,
+                        backgroundColor: Colors.white,
                         onPressed: widget.controller.previous,
                         icon: Icons.skip_previous,
-                        color: dark25,
+                        tooltip: l10n.previous,
+                        tone: tone,
                       ),
                       if (widget.controller.running)
-                        DefButton.icon(
+                        Button.icon(
                           type: .surface,
-                          size: .fab,
+                          size: .xl,
+                          backgroundColor: Colors.white,
                           onPressed: widget.controller.pause,
                           icon: Icons.pause,
-                          color: dark25,
+                          tooltip: l10n.pause,
+                          tone: tone,
                         )
                       else
-                        DefButton.icon(
+                        Button.icon(
                           type: .surface,
-                          size: .fab,
+                          size: .xl,
+                          backgroundColor: Colors.white,
                           onPressed: widget.controller.play,
                           icon: Icons.play_arrow,
-                          color: dark25,
+                          tooltip: l10n.play,
+                          tone: tone,
                         ),
-                      DefButton.icon(
+                      Button.icon(
                         type: .surface,
+                        backgroundColor: Colors.white,
                         onPressed: widget.controller.next,
                         icon: Icons.skip_next,
-                        color: dark25,
+                        tooltip: l10n.next,
+                        tone: tone,
                       ),
                     ],
                   ),
@@ -373,45 +351,39 @@ class _WorkoutDisplayState extends State<WorkoutDisplay> {
       ),
     );
   }
+}
 
-  Future<bool> confirm(
-    BuildContext context, {
-    required String title,
-    required String message,
-  }) async {
-    return await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            shape: RoundedRectangleBorder(
-              borderRadius: DefRadius.medium,
-            ),
-            contentPadding: const .symmetric(horizontal: 16),
-            titlePadding: const .all(16),
-            actionsPadding: const .fromLTRB(8, 32, 8, 8),
-            title: Text(
-              title,
-              style: DefText.l.extraBold.c(
-                Theme.of(context).colorScheme.primary,
-              ),
-            ),
-            content: Text(message),
-            actions: [
-              DefButton.flat(
-                label: 'Cancel',
-                onPressed: () => Navigator.of(context).pop(false),
-              ),
-              DefButton.flat(
-                label: 'OK',
-                onPressed: () => Navigator.of(context).pop(true),
-              ),
-            ],
-          ),
-        ) ??
-        false; // handles back button / dismiss
+class _RoundChip extends StatelessWidget {
+  const _RoundChip({
+    required this.round,
+    required this.innermost,
+    required this.color,
+    required this.textColor,
+  });
+
+  final WorkoutRound round;
+  final bool innermost;
+  final Color color;
+  final Color textColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final DesignTokens(:typography, :radii) = context.tokens;
+    return Container(
+      padding: const .symmetric(horizontal: 8, vertical: 2),
+      decoration: ShapeDecoration(
+        shape: radii.sm.shape(side: BorderSide(color: color)),
+        color: innermost ? color : null,
+      ),
+      child: Text(
+        '${round.index + 1}/${round.group.repeat}',
+        style: typography.sm.semiBold.c(textColor),
+      ),
+    );
   }
 }
 
-class WorkoutList extends StatefulWidget {
+class WorkoutList extends StatelessWidget {
   const WorkoutList({
     required this.controller,
     super.key,
@@ -420,109 +392,70 @@ class WorkoutList extends StatefulWidget {
   final WorkoutController controller;
 
   @override
-  State<WorkoutList> createState() => _WorkoutListState();
-}
-
-class _WorkoutListState extends State<WorkoutList> {
-  SimpleWorkoutPart? current;
-
-  @override
-  void initState() {
-    super.initState();
-    current = widget.controller.current;
-    widget.controller.stateNotifier.addListener(update);
-  }
-
-  void update() {
-    setState(() {
-      current = widget.controller.current;
-    });
-  }
-
-  @override
-  void dispose() {
-    widget.controller.stateNotifier.removeListener(update);
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    Color bg = current?.getColor().withLightness(20) ?? Colors.grey.shade900;
-    List<Widget> children = [];
-    int indent = 0;
-    for (var i = 0; i < widget.controller.workout.parts.length; i++) {
-      final part = widget.controller.workout.parts[i];
-      final nextPart = widget.controller.workout.parts.tryGet(i + 1);
-      bool isLast = nextPart == null || nextPart is WorkoutPartGroupEnd;
-      children.add(
-        WorkoutPartWidget.from(
-          part,
-          indent: indent,
-          controller: widget.controller,
-          treeLineType: isLast ? TreeLineType.endNode : TreeLineType.node,
-        ),
-      );
-      if (part is WorkoutPartGroup) {
-        indent++;
-      }
-      if (part is WorkoutPartGroupEnd) {
-        indent--;
-      }
-    }
-    return Drawer(
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          topRight: Radius.circular(16),
-          bottomRight: Radius.circular(16),
-        ),
-      ),
-      backgroundColor: bg,
-      child: SafeArea(
-        right: false,
-        child: Column(
-          children: [
-            Container(
-              height: 48,
-              color: bg,
-              child: Row(
-                spacing: 8,
-                children: [
-                  AspectRatio(
-                    aspectRatio: 0.5,
-                    child: Stack(
-                      fit: .expand,
-                      children: [
-                        CustomPaint(
-                          painter: TreeLinePainter(
-                            type: .groupNode,
-                          ),
+    final typography = context.tokens.typography;
+    return ListenableBuilder(
+      listenable: controller.stateNotifier,
+      builder: (context, child) {
+        final background =
+            controller.current?.getColor().withLightness(.3) ??
+            Colors.grey.shade900;
+        return Drawer(
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.horizontal(right: Radius.circular(16)),
+          ),
+          backgroundColor: background,
+          child: SafeArea(
+            right: false,
+            child: Column(
+              children: [
+                SizedBox(
+                  height: 48,
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      AspectRatio(
+                        aspectRatio: .5,
+                        child: Stack(
+                          fit: .expand,
+                          children: [
+                            CustomPaint(
+                              painter: TreeLinePainter(type: .groupNode),
+                            ),
+                            const Center(
+                              child: CircleBox(
+                                size: 8,
+                                border: BorderSide(color: Colors.grey),
+                              ),
+                            ),
+                          ],
                         ),
-                        const Center(
-                          child: CircleBox(
-                            size: 8,
-                            borderColor: Colors.grey,
-                          ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          controller.workout.name,
+                          style: typography.xl.bold.c(Colors.grey.shade300),
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Material(
+                    type: .transparency,
+                    child: ListView(
+                      children: buildPartRows(
+                        controller.workout.parts,
+                        controller,
+                      ),
                     ),
                   ),
-                  Expanded(
-                    child: Text(
-                      widget.controller.workout.name,
-                      style: DefText.l.bold.c(Colors.grey.shade300),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-            Expanded(
-              child: ListView(
-                children: children,
-              ),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

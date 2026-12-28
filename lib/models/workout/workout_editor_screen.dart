@@ -1,953 +1,464 @@
-import 'package:evostream/components/circle_box.dart';
-import 'package:evostream/components/def_button.dart';
-import 'package:evostream/components/fade_hide.dart';
+import 'package:evostream/l10n/app_localizations.dart';
+import 'package:evostream/models/workout/duration_picker.dart';
 import 'package:evostream/models/workout/workout.dart';
+import 'package:evostream/models/workout/workout_part_label.dart';
 import 'package:evostream/models/workout/workout_screen.dart';
-import 'package:evostream/utils/color_extension.dart';
-import 'package:evostream/utils/global_utils.dart';
+import 'package:evostream/models/workout/workout_step.dart';
 import 'package:evostream/utils/integer_extension.dart';
-import 'package:evostream/utils/text_style_extension.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:splice_ui/extensions.dart';
+import 'package:splice_ui/splice_ui.dart';
 
-sealed class Slot extends StatelessWidget {
-  final Key slotKey;
-  final ValueNotifier<WorkoutPart> content;
-  final bool freezed;
+/// Every step is held in memory while the workout runs, and nested repeats
+/// multiply fast.
+const maxWorkoutSteps = 10000;
 
-  const Slot({
-    required this.slotKey,
-    required this.content,
-    this.freezed = false,
-    super.key,
-  });
-
-  List<WorkoutPart> reportChildren();
-
-  factory Slot.fromWorkoutPart(
-    WorkoutPart part, {
-    bool freezed = false,
-  }) {
-    if (part is SimpleWorkoutPart) {
-      return SimpleSlot(
-        slotKey: UniqueKey(),
-        content: ValueNotifier(part),
-      );
-    }
-    if (part is WorkoutPartGroup) {
-      return GroupSlot(
-        slotKey: UniqueKey(),
-        content: ValueNotifier(part),
-        freezed: freezed,
-        children: List.empty(growable: true),
-      );
-    }
-    throw Exception('Wrong part type: ${part.runtimeType}');
-  }
-}
-
-class SimpleSlot extends Slot {
-  const SimpleSlot({
-    required super.slotKey,
-    required super.content,
-    super.freezed = false,
-    super.key,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final part = content.value as SimpleWorkoutPart;
-    final c = part.getColor();
-    return SizedBox(
-      height: 70,
-      child: Row(
-        crossAxisAlignment: .stretch,
-        children: [
-          if (freezed) const SizedBox(width: 4),
-          Padding(
-            padding: const .symmetric(vertical: 8),
-            child: Container(
-              width: 4,
-              decoration: BoxDecoration(
-                borderRadius: DefRadius.circular,
-                color: c,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const .all(4),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: DefRadius.standard,
-                  color: c.withLightness(90),
-                ),
-                child: Column(
-                  crossAxisAlignment: .start,
-                  children: [
-                    Expanded(
-                      child: Align(
-                        alignment: .centerLeft,
-                        child: Padding(
-                          padding: const .symmetric(horizontal: 8),
-                          child: Text(
-                            part.getName().toUpperCase(),
-                            style: DefText.n.black.c(
-                              c.withLightness(30),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    DurationPicker(
-                      color: c,
-                      initialDuration: part.duration,
-                      onChanged: (duration, indeterminate) {
-                        content.value = part.copyWith(
-                          duration: indeterminate ? Duration.zero : duration,
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  List<WorkoutPart> reportChildren() {
-    return [content.value];
-  }
-}
-
-class GroupSlot extends Slot {
-  const GroupSlot({
-    required super.slotKey,
-    required super.content,
-    required this.children,
-    super.freezed = false,
-    super.key,
-  });
-
-  final List<Slot> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final group = content.value as WorkoutPartGroup;
-    return StatefulBuilder(
-      builder: (context, setState) {
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: Colors.grey.shade400,
-              width: 2,
-            ),
-            borderRadius: DefRadius.standard,
-          ),
-          child: Column(
-            crossAxisAlignment: .stretch,
-            children: [
-              Container(
-                alignment: .centerLeft,
-                padding: const .symmetric(horizontal: 8, vertical: 4),
-                child: Text(
-                  'Group'.toUpperCase(),
-                  style: DefText.n.extraBold.c(Colors.grey.shade700),
-                ),
-              ),
-              Padding(
-                padding: const .only(right: 2),
-                child: ReorderableSlotList(
-                  freezed: freezed,
-                  children: children,
-                ),
-              ),
-              Padding(
-                padding: const .all(8),
-                child: Row(
-                  children: [
-                    if (!freezed)
-                      DefButton.tonal(
-                        size: .small,
-                        label: 'Add',
-                        icon: Icons.add,
-                        onPressed: () async {
-                          WorkoutPart? part = await addNewSlot(context);
-                          if (part == null) {
-                            return;
-                          }
-                          setState(() {
-                            children.add(
-                              Slot.fromWorkoutPart(part),
-                            );
-                          });
-                        },
-                      ),
-                    const Spacer(),
-                    RepeatPicker(
-                      initialRepeat: group.repeat,
-                      onChanged: (repeat) {
-                        content.value = group.copyWith(
-                          repeat: repeat,
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  @override
-  List<WorkoutPart> reportChildren() {
-    return [
-      content.value,
-      ...children.expand((element) => element.reportChildren()),
-      const WorkoutPartGroupEnd(),
-    ];
-  }
-}
-
-class ReorderableSlotList extends StatefulWidget {
-  const ReorderableSlotList({
-    required this.children,
-    this.freezed = false,
-    super.key,
-  });
-
-  final bool freezed;
-  final List<Slot> children;
-
-  @override
-  State<ReorderableSlotList> createState() => _ReorderableSlotListState();
-}
-
-class _ReorderableSlotListState extends State<ReorderableSlotList> {
-  @override
-  Widget build(BuildContext context) {
-    return ReorderableListView.builder(
-      buildDefaultDragHandles: false,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemBuilder: (context, index) {
-        final child = widget.children[index];
-        final buttonColor = switch (child) {
-          SimpleSlot simpleSlot =>
-            (simpleSlot.content.value as SimpleWorkoutPart)
-                .getColor()
-                .withLightness(20),
-          GroupSlot _ => Colors.grey.shade700,
-        };
-        return Container(
-          key: child.slotKey,
-          child: Stack(
-            children: [
-              Row(
-                crossAxisAlignment: .start,
-                children: [
-                  if (!widget.freezed)
-                    Padding(
-                      padding: const .symmetric(vertical: 6),
-                      child: ReorderableDragStartListener(
-                        key: ValueKey(child.slotKey),
-                        index: index,
-                        child: const Icon(
-                          Icons.drag_indicator,
-                          size: 20,
-                        ),
-                      ),
-                    ),
-                  Expanded(
-                    child: child,
-                  ),
-                ],
-              ),
-              if (!widget.freezed)
-                Align(
-                  alignment: .topRight,
-                  child: Padding(
-                    padding: .only(
-                      right: child is SimpleSlot ? 4 : 8,
-                      top: child is SimpleSlot ? 4 : 0,
-                    ),
-                    child: DefButton.icon(
-                      icon: Icons.close,
-                      size: .small,
-                      onPressed: () {
-                        setState(() {
-                          widget.children.removeAt(index);
-                        });
-                      },
-                      color: buttonColor,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
-      itemCount: widget.children.length,
-      onReorder: (oldIndex, newIndex) {
-        setState(() {
-          if (newIndex > oldIndex) {
-            newIndex -= 1;
-          }
-          final child = widget.children.removeAt(oldIndex);
-          widget.children.insert(newIndex, child);
-        });
-      },
-    );
-  }
-}
-
+/// Edits a new workout on a page of its own, or only the times and repeats of
+/// a [preset] in place.
 class WorkoutEditorWidget extends StatefulWidget {
   const WorkoutEditorWidget({
-    this.slotsPreset,
+    this.preset,
     super.key,
   });
 
-  final List<Slot>? slotsPreset;
+  /// Its parts need ids that differ.
+  final List<WorkoutPart>? preset;
 
   @override
   State<WorkoutEditorWidget> createState() => _WorkoutEditorWidgetState();
 }
 
 class _WorkoutEditorWidgetState extends State<WorkoutEditorWidget> {
-  late final List<Slot> slots = widget.slotsPreset ?? [];
-  late final bool freezed = widget.slotsPreset != null;
+  late final bool _isPreset = widget.preset != null;
 
-  final ValueNotifier<WorkoutPart> prepareNotifier = ValueNotifier(
-    Prepare(5.s),
-  );
-  final ValueNotifier<WorkoutPart> finishNotifier = ValueNotifier(
-    const Finish(),
-  );
+  late List<WorkoutPart> _parts = widget.preset ?? const [];
+  SimpleWorkoutPart _prepare = Prepare(5.s, id: 1);
+  SimpleWorkoutPart _finish = const Finish(null, id: 2);
+  int _lastId = 2;
 
-  final Key prepareKey = UniqueKey();
-  final Key finishKey = UniqueKey();
+  int _newId() => ++_lastId;
+
+  void _setParts(List<WorkoutPart> parts) => setState(() => _parts = parts);
 
   @override
   Widget build(BuildContext context) {
-    Widget list = Column(
-      children: [
-        if (!freezed)
-          Row(
-            crossAxisAlignment: .start,
-            children: [
-              const Padding(
-                padding: .symmetric(
-                  vertical: 6,
-                ),
-                child: Opacity(
-                  opacity: .2,
-                  child: Icon(
-                    Icons.drag_indicator,
-                    size: 20,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: SimpleSlot(
-                  slotKey: prepareKey,
-                  content: prepareNotifier,
-                ),
-              ),
-            ],
-          ),
-        ReorderableSlotList(
-          freezed: freezed,
-          children: slots,
-        ),
-        if (!freezed)
-          Padding(
-            padding: const .all(16),
-            child: DefButton.tonal(
-              size: .small,
-              label: 'Add',
-              icon: Icons.add,
-              onPressed: () async {
-                WorkoutPart? part = await addNewSlot(context);
-                if (part == null) {
-                  return;
-                }
-                setState(() {
-                  slots.add(
-                    Slot.fromWorkoutPart(part),
-                  );
-                });
-              },
-            ),
-          ),
-        if (!freezed)
-          Row(
-            crossAxisAlignment: .start,
-            children: [
-              const Padding(
-                padding: .symmetric(
-                  vertical: 6,
-                ),
-                child: Opacity(
-                  opacity: .2,
-                  child: Icon(
-                    Icons.drag_indicator,
-                    size: 20,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: SimpleSlot(
-                  slotKey: finishKey,
-                  content: finishNotifier,
-                ),
-              ),
-            ],
-          ),
-      ],
-    );
-    Widget controls = Padding(
-      padding: const .all(8),
-      child: Row(
-        mainAxisAlignment: .spaceBetween,
-        children: [
-          if (!freezed) ...[
-            DefButton.flat(
-              onPressed: Navigator.of(context).pop,
-              label: 'Cancel',
-            ),
-          ],
-          const Spacer(),
-          DefButton(
-            onPressed: start,
-            label: 'Start',
-          ),
-        ],
-      ),
-    );
+    final l10n = AppLocalizations.of(context);
 
-    if (freezed) {
+    final list = _PartListEditor(
+      parts: _parts,
+      onChanged: _setParts,
+      newId: _isPreset ? null : _newId,
+    );
+    final startButton = Button(onPressed: _start, label: l10n.start);
+
+    if (_isPreset) {
       return Column(
+        crossAxisAlignment: .stretch,
         children: [
           list,
-          controls,
+          Padding(
+            padding: const .all(8),
+            child: Align(alignment: .centerRight, child: startButton),
+          ),
         ],
       );
     }
 
     return Scaffold(
-      appBar: AppBar(
-        leading: Center(
-          child: DefButton.icon(
-            icon: Icons.arrow_back,
-            onPressed: Navigator.of(context).pop,
-          ),
-        ),
-        title: Text(
-          'New workout',
-          style: DefText.m,
-        ),
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const .all(4),
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  child: list,
-                ),
-              ),
-              controls,
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void start() {
-    final workout = Workout(
-      name: 'New Workout',
-      parts: [
-        if (!freezed) prepareNotifier.value,
-        ...slots.expand((e) => e.reportChildren()),
-        if (!freezed) finishNotifier.value,
-      ],
-    );
-
-    Navigator.of(context).popUntil((route) => route.isFirst);
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) {
-          return WorkoutScreen(
-            workout: workout,
-          );
-        },
-      ),
-    );
-  }
-}
-
-Future<WorkoutPart?> addNewSlot(BuildContext context) async {
-  return await showModalBottomSheet(
-    context: context,
-    builder: (context) {
-      return Material(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children:
-              [
-                Rest(90.s),
-                Work(90.s),
-                const WorkoutPartGroup(),
-              ].map(
-                (e) {
-                  final color = switch (e) {
-                    SimpleWorkoutPart part => part.getColor(),
-                    _ => Colors.grey,
-                  };
-                  return ListTile(
-                    contentPadding: const .symmetric(horizontal: 8),
-                    title: Text(e.getName()),
-                    leading: SizedBox.square(
-                      dimension: 36,
-                      child: Center(
-                        child: CircleBox(
-                          size: 18,
-                          color: color.withLightness(90),
+      body: AppPage.fixed(
+        title: l10n.newWorkout,
+        body: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const .all(4),
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: .stretch,
+                      children: [
+                        _SimplePartEditor(
+                          part: _prepare,
+                          onChanged: (part) => setState(() => _prepare = part),
+                        ),
+                        list,
+                        Padding(
+                          padding: const .all(16),
                           child: Center(
-                            child: CircleBox(
-                              size: 12,
-                              color: color,
+                            child: _AddButton(
+                              newId: _newId,
+                              onAdded: (part) => _setParts([..._parts, part]),
                             ),
                           ),
                         ),
-                      ),
+                        _SimplePartEditor(
+                          part: _finish,
+                          onChanged: (part) => setState(() => _finish = part),
+                        ),
+                      ],
                     ),
-                    onTap: () {
-                      Navigator.pop(context, e);
-                    },
-                  );
-                },
-              ).toList(),
+                  ),
+                ),
+                Padding(
+                  padding: const .all(8),
+                  child: Row(
+                    mainAxisAlignment: .spaceBetween,
+                    children: [
+                      Button.flat(
+                        onPressed: Navigator.of(context).pop,
+                        label: l10n.cancel,
+                      ),
+                      startButton,
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _start() {
+    final l10n = AppLocalizations.of(context);
+    final parts = [
+      if (!_isPreset) _prepare,
+      ..._parts,
+      if (!_isPreset) _finish,
+    ];
+
+    final count = countSteps(parts);
+    if (count > maxWorkoutSteps) {
+      DialogBuilder(
+        title: l10n.tooLongTitle,
+        message: l10n.tooLongMessage(count, maxWorkoutSteps),
+      ).alert(context);
+      return;
+    }
+
+    final workout = Workout(name: l10n.newWorkout, parts: parts);
+    Navigator.of(context)
+      ..popUntil((route) => route.isFirst)
+      ..push(
+        MaterialPageRoute<void>(
+          builder: (context) => WorkoutScreen(workout: workout),
         ),
       );
-    },
-  );
+  }
 }
 
-class DurationPicker extends StatefulWidget {
-  final Duration? initialDuration;
-  final Function(Duration, bool)? onChanged;
-  final Color color;
-
-  const DurationPicker({
-    required this.color,
-    this.initialDuration,
-    this.onChanged,
-    super.key,
+/// The parts of a workout or of a group. Without [newId] parts cannot be
+/// added, moved or removed.
+class _PartListEditor extends StatelessWidget {
+  const _PartListEditor({
+    required this.parts,
+    required this.onChanged,
+    required this.newId,
   });
 
-  @override
-  State<DurationPicker> createState() => _DurationPickerState();
-}
+  final List<WorkoutPart> parts;
+  final ValueChanged<List<WorkoutPart>> onChanged;
+  final int Function()? newId;
 
-class _DurationPickerState extends State<DurationPicker> {
-  late Duration _duration;
-  late bool _indeterminate = widget.initialDuration == null;
-
-  final _minutesController = TextEditingController();
-  final _secondsController = TextEditingController();
-
-  final _minutesFocus = FocusNode();
-  final _secondsFocus = FocusNode();
-
-  @override
-  void initState() {
-    super.initState();
-    _duration = widget.initialDuration ?? 5.s;
-    _syncControllers();
-
-    _minutesFocus.addListener(_handleBlur);
-    _secondsFocus.addListener(_handleBlur);
-  }
-
-  void _handleBlur() {
-    if (!_minutesFocus.hasFocus && !_secondsFocus.hasFocus) {
-      _fromTextFields();
-    }
-  }
-
-  int _clamp(int value) => value.clamp(0, 59);
-
-  void _syncControllers() {
-    _minutesController.text = _clamp(
-      _duration.inMinutes,
-    ).toString().padLeft(2, '0');
-    _secondsController.text = _clamp(
-      _duration.inSeconds % 60,
-    ).toString().padLeft(2, '0');
-  }
-
-  void _updateDuration(
-    Duration newDuration, {
-    bool fromTextFields = false,
-  }) {
-    bool syncControllers = !fromTextFields;
-
-    if (newDuration.isNegative) return;
-
-    final minutes = _clamp(newDuration.inMinutes);
-    final seconds = _clamp(newDuration.inSeconds % 60);
-
-    setState(() {
-      if (minutes == 0 && seconds == 0) {
-        _duration = 1.s;
-        syncControllers = true;
-      } else {
-        _duration = Duration(minutes: minutes, seconds: seconds);
-      }
-    });
-
-    if (syncControllers) {
-      _syncControllers();
-    }
-
-    widget.onChanged?.call(_duration, _indeterminate);
-  }
-
-  void _updateIndeterminate(final bool indeterminate) {
-    setState(() {
-      _indeterminate = indeterminate;
-    });
-
-    widget.onChanged?.call(_duration, _indeterminate);
-  }
-
-  void _fromTextFields() {
-    int minutes = int.tryParse(_minutesController.text) ?? 0;
-    int seconds = int.tryParse(_secondsController.text) ?? 0;
-
-    minutes = _clamp(minutes);
-    seconds = _clamp(seconds);
-
-    _minutesController.text = minutes.toString().padLeft(2, '0');
-    _secondsController.text = seconds.toString().padLeft(2, '0');
-
-    _minutesController.selection = TextSelection.collapsed(
-      offset: _minutesController.text.length,
-    );
-    _secondsController.selection = TextSelection.collapsed(
-      offset: _secondsController.text.length,
-    );
-
-    _updateDuration(
-      Duration(minutes: minutes, seconds: seconds),
-      fromTextFields: true,
-    );
+  void _replace(int index, WorkoutPart part) {
+    onChanged([...parts]..[index] = part);
   }
 
   @override
   Widget build(BuildContext context) {
-    Color textColor = widget.color.withLightness(20);
-    Color filedColor = widget.color.withLightness(80);
-
-    return Row(
-      mainAxisAlignment: .spaceBetween,
-      spacing: 4,
+    return ReorderableTileList(
+      onReorder: newId == null
+          ? null
+          : (from, to) {
+              final moved = [...parts];
+              moved.insert(to, moved.removeAt(from));
+              onChanged(moved);
+            },
       children: [
-        Disabled(
-          disabled: _indeterminate,
-          child: Row(
-            children: [
-              DefButton.icon(
-                size: .small,
-                icon: Icons.remove,
-                onPressed: () {
-                  _updateDuration(
-                    _duration - const Duration(seconds: 10),
-                  );
-                },
-                color: textColor,
+        for (final (index, part) in parts.indexed)
+          KeyedSubtree(
+            key: ValueKey(part.id),
+            child: switch (part) {
+              SimpleWorkoutPart _ => _SimplePartEditor(
+                part: part,
+                onChanged: (part) => _replace(index, part),
+                onRemoved: _remover(index),
               ),
-              Container(
-                decoration: BoxDecoration(
-                  borderRadius: DefRadius.standard,
-                  color: filedColor,
-                ),
-                width: 30,
-                height: 24,
-                child: Stack(
-                  alignment: .center,
-                  children: [
-                    AnimatedOpacity(
-                      duration: 300.ms,
-                      opacity: _indeterminate ? 0 : 1,
-                      child: TextField(
-                        focusNode: _minutesFocus,
-                        controller: _minutesController,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(2),
-                        ],
-                        textAlign: .center,
-                        textAlignVertical: .center,
-                        style: DefText.n.bold.tabular.c(
-                          textColor,
-                        ),
-                        decoration: _inputDeco,
-                      ),
-                    ),
-                  ],
-                ),
+              WorkoutPartGroup _ => _GroupEditor(
+                group: part,
+                onChanged: (group) => _replace(index, group),
+                onRemoved: _remover(index),
+                newId: newId,
               ),
-              Padding(
-                padding: const .fromLTRB(1,0,1,3),
-                child: Text(
-                  ':',
-                  style: DefText.n.bold.c(textColor),
-                ),
-              ),
-              Container(
-                decoration: BoxDecoration(
-                  borderRadius: DefRadius.standard,
-                  color: filedColor,
-                ),
-                width: 30,
-                height: 24,
-                child: AnimatedOpacity(
-                  duration: 300.ms,
-                  opacity: _indeterminate ? 0 : 1,
-                  child: TextField(
-                    focusNode: _secondsFocus,
-                    controller: _secondsController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(2),
-                    ],
-                    textAlign: .center,
-                    textAlignVertical: .center,
-                    style: DefText.n.bold.tabular.c(
-                      textColor,
-                    ),
-                    decoration: _inputDeco,
-                  ),
-                ),
-              ),
-              DefButton.icon(
-                size: .small,
-                icon: Icons.add,
-                onPressed: () {
-                  _updateDuration(
-                    _duration + const Duration(seconds: 10),
-                  );
-                },
-                color: textColor,
-              ),
-            ],
+            },
           ),
-        ),
-        DefButton.icon(
-          size: .small,
-          type: _indeterminate ? .outlined : .flat,
-          icon: Icons.all_inclusive,
-          onPressed: () {
-            _updateIndeterminate(!_indeterminate);
-          },
-          color: textColor,
-        ),
       ],
     );
   }
 
-  @override
-  void dispose() {
-    _minutesController.dispose();
-    _secondsController.dispose();
-    _minutesFocus.dispose();
-    _secondsFocus.dispose();
-    super.dispose();
+  VoidCallback? _remover(int index) {
+    if (newId == null) return null;
+    return () => onChanged([...parts]..removeAt(index));
   }
 }
 
-class RepeatPicker extends StatefulWidget {
-  final int? initialRepeat;
-  final ValueChanged<int>? onChanged;
-
-  const RepeatPicker({
-    super.key,
-    this.initialRepeat,
-    this.onChanged,
+class _SimplePartEditor extends StatelessWidget {
+  const _SimplePartEditor({
+    required this.part,
+    required this.onChanged,
+    this.onRemoved,
   });
 
-  @override
-  State<RepeatPicker> createState() => _RepeatPickerState();
-}
-
-class _RepeatPickerState extends State<RepeatPicker> {
-  late int _repeat;
-
-  final _repeatController = TextEditingController();
-  final _repeatFocus = FocusNode();
-
-  @override
-  void initState() {
-    super.initState();
-    _repeat = widget.initialRepeat ?? 1;
-    _syncControllers();
-
-    _repeatFocus.addListener(_handleBlur);
-  }
-
-  void _handleBlur() {
-    if (!_repeatFocus.hasFocus) {
-      _fromTextFields();
-    }
-  }
-
-  int _clamp(int value) => value.clamp(0, 999);
-
-  void _syncControllers() {
-    _repeatController.text = _clamp(_repeat).toString();
-  }
-
-  void _updateRepeat(
-    int newRepeat, {
-    bool fromTextFields = false,
-  }) {
-    bool syncControllers = !fromTextFields;
-
-    if (newRepeat.isNegative) return;
-
-    final repeat = _clamp(newRepeat);
-
-    setState(() {
-      if (repeat == 0) {
-        _repeat = 1;
-        syncControllers = true;
-      } else {
-        _repeat = repeat;
-      }
-    });
-
-    if (syncControllers) {
-      _syncControllers();
-    }
-
-    widget.onChanged?.call(_repeat);
-  }
-
-  void _fromTextFields() {
-    int repeat = int.tryParse(_repeatController.text) ?? 0;
-
-    _repeatController.text = repeat.toString();
-
-    _repeatController.selection = TextSelection.collapsed(
-      offset: _repeatController.text.length,
-    );
-
-    _updateRepeat(
-      repeat,
-      fromTextFields: true,
-    );
-  }
+  final SimpleWorkoutPart part;
+  final ValueChanged<SimpleWorkoutPart> onChanged;
+  final VoidCallback? onRemoved;
 
   @override
   Widget build(BuildContext context) {
-    Color textColor = Colors.grey.shade700;
-    Color filedColor = Colors.grey.shade200;
+    final l10n = AppLocalizations.of(context);
+    final DesignTokens(:colors, :typography, :radii) = context.tokens;
+    final color = part.getColor();
+    final tone = colors.tone(color);
 
-    return Row(
-      children: [
-        DefButton.icon(
-          size: .small,
-          icon: Icons.remove,
-          onPressed: () {
-            _updateRepeat(_repeat - 1);
-          },
-          color: textColor,
-        ),
-        Container(
-          decoration: BoxDecoration(
-            borderRadius: DefRadius.standard,
-            color: filedColor,
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: .stretch,
+        spacing: 4,
+        children: [
+          const SizedBox(),
+          Container(
+            width: 4,
+            margin: const .symmetric(vertical: 8),
+            decoration: ShapeDecoration(
+              shape: radii.full.shape(),
+              color: color,
+            ),
           ),
-          width: 50,
-          height: 24,
-          child: Row(
+          Expanded(
+            child: Surface(
+              type: .tonal,
+              tone: tone,
+              radius: radii.sm,
+              padding: .zero,
+              child: Column(
+                crossAxisAlignment: .stretch,
+                children: [
+                  _PartHeader(
+                    label: part.label(l10n),
+                    style: typography.md.black.c(tone.content),
+                    tone: tone,
+                    onRemoved: onRemoved,
+                  ),
+                  DurationPicker(
+                    tone: tone,
+                    initialDuration: part.duration,
+                    onChanged: (duration) {
+                      onChanged(part.withDuration(duration));
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(),
+        ],
+      ),
+    ).padded(const .symmetric(vertical: 4));
+  }
+}
+
+class _GroupEditor extends StatelessWidget {
+  const _GroupEditor({
+    required this.group,
+    required this.onChanged,
+    required this.onRemoved,
+    required this.newId,
+  });
+
+  final WorkoutPartGroup group;
+  final ValueChanged<WorkoutPartGroup> onChanged;
+  final VoidCallback? onRemoved;
+  final int Function()? newId;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final DesignTokens(:colors, :typography, :radii) = context.tokens;
+    final newId = this.newId;
+    final rest = group.rest;
+    final restTone = colors.tone(const Rest(null).getColor());
+
+    return Container(
+      margin: const .all(4),
+      decoration: ShapeDecoration(
+        shape: radii.sm.shape(
+          side: BorderSide(color: colors.outline, width: 2),
+        ),
+        color: colors.background,
+      ),
+      child: Column(
+        crossAxisAlignment: .stretch,
+        children: [
+          _PartHeader(
+            label: group.label(l10n),
+            style: typography.md.extraBold.c(colors.onSurfaceMuted),
+            tone: colors.neutral,
+            onRemoved: onRemoved,
+          ),
+          _PartListEditor(
+            parts: group.children,
+            onChanged: (children) {
+              onChanged(group.copyWith(children: children));
+            },
+            newId: newId,
+          ),
+          if (newId != null)
+            _AddButton(
+              newId: newId,
+              onAdded: (part) {
+                onChanged(group.copyWith(children: [...group.children, part]));
+              },
+            ).centered().padded(const .all(8)),
+          Divider(height: 1, color: colors.outline),
+          Row(
+            children: [
+              Expanded(child: Text(l10n.rounds, style: typography.md)),
+              QuantityStepper(
+                value: group.repeat,
+                min: 1,
+                max: 999,
+                size: .sm,
+                tone: colors.neutral,
+                semanticLabel: l10n.rounds,
+                onChanged: (repeat) {
+                  onChanged(group.copyWith(repeat: repeat));
+                },
+              ),
+            ],
+          ).padded(const .fromLTRB(8, 8, 8, 0)),
+          Row(
             children: [
               Expanded(
-                child: TextField(
-                  focusNode: _repeatFocus,
-                  controller: _repeatController,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(3),
-                  ],
-                  textAlign: TextAlign.right,
-                  textAlignVertical: .center,
-                  style: DefText.n.bold.tabular.c(
-                    textColor,
-                  ),
-                  decoration: _inputDeco,
-                ),
+                child: Text(l10n.restBetweenRounds, style: typography.md),
               ),
-              Padding(
-                padding: const .fromLTRB(0, 0, 6, 1),
-                child: Text(
-                  'x',
-                  style: DefText.n.bold.c(textColor),
-                ),
+              ToggleSwitch(
+                value: rest != null,
+                tone: restTone,
+                semanticLabel: l10n.restBetweenRounds,
+                onChanged: (enabled) {
+                  // The negative id of the group is one no other part has.
+                  onChanged(
+                    group.withRest(
+                      enabled ? Rest(90.s, id: -group.id) : null,
+                    ),
+                  );
+                },
               ),
             ],
-          ),
-        ),
-
-        DefButton.icon(
-          size: .small,
-          icon: Icons.add,
-          onPressed: () {
-            _updateRepeat(_repeat + 1);
-          },
-          color: textColor,
-        ),
-      ],
+          ).padded(const .symmetric(horizontal: 8)),
+          if (rest != null)
+            Surface(
+              type: .tonal,
+              tone: restTone,
+              radius: radii.sm,
+              padding: .zero,
+              child: DurationPicker(
+                tone: restTone,
+                initialDuration: rest.duration,
+                onChanged: (duration) {
+                  onChanged(group.withRest(rest.withDuration(duration)));
+                },
+              ),
+            ).padded(const .fromLTRB(4, 0, 4, 4)),
+        ],
+      ),
     );
-  }
-
-  @override
-  void dispose() {
-    _repeatController.dispose();
-    _repeatFocus.dispose();
-    super.dispose();
   }
 }
 
-const _inputDeco = InputDecoration(
-  border: _inputBorder,
-  errorBorder: _inputBorder,
-  focusedBorder: _inputBorder,
-  focusedErrorBorder: _inputBorder,
-  enabledBorder: _inputBorder,
-  disabledBorder: _inputBorder,
-  contentPadding: EdgeInsets.zero,
-  // floatingLabelBehavior: FloatingLabelBehavior.never,
-);
+class _PartHeader extends StatelessWidget {
+  const _PartHeader({
+    required this.label,
+    required this.style,
+    required this.tone,
+    required this.onRemoved,
+  });
 
-const _inputBorder = OutlineInputBorder(
-  borderSide: BorderSide(
-    color: Colors.transparent,
-    style: BorderStyle.none,
-    width: 0,
-  ),
-);
+  final String label;
+  final TextStyle style;
+  final Tone tone;
+  final VoidCallback? onRemoved;
+
+  @override
+  Widget build(BuildContext context) {
+    final onRemoved = this.onRemoved;
+    return SizedBox(
+      height: 32,
+      child: Row(
+        children: [
+          if (onRemoved != null)
+            Icon(Icons.drag_indicator, size: 20, color: tone.content)
+          else
+            const SizedBox(width: 8),
+          Expanded(child: Text(label.toUpperCase(), style: style)),
+          if (onRemoved != null)
+            Button.icon(
+              icon: Icons.close,
+              size: .sm,
+              tone: tone,
+              tooltip: AppLocalizations.of(context).remove,
+              onPressed: onRemoved,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AddButton extends StatelessWidget {
+  const _AddButton({required this.newId, required this.onAdded});
+
+  final int Function() newId;
+  final ValueChanged<WorkoutPart> onAdded;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Button.tonal(
+      size: .sm,
+      label: l10n.add,
+      icon: Icons.add,
+      onPressed: () async {
+        final id = newId();
+        final parts = [
+          Work(90.s, id: id),
+          Rest(90.s, id: id),
+          WorkoutPartGroup(id: id, children: const []),
+        ];
+        final part = await showOptionPicker<WorkoutPart>(
+          context,
+          choices: [
+            for (final part in parts)
+              Choice(
+                part,
+                part.label(l10n),
+                tileContent: TileContent(
+                  title: part.label(l10n),
+                  leading: CircleBox(
+                    size: 12,
+                    color: switch (part) {
+                      SimpleWorkoutPart _ => part.getColor(),
+                      WorkoutPartGroup _ => Colors.grey,
+                    },
+                  ),
+                ),
+              ),
+          ],
+        );
+        if (part != null) onAdded(part);
+      },
+    );
+  }
+}

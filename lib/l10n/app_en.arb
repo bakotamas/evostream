@@ -1,0 +1,42 @@
+{
+  "@@locale": "en",
+  "quickStart": "Quick start",
+  "customWorkout": "Custom workout",
+  "create": "Create",
+  "newWorkout": "New workout",
+  "start": "Start",
+  "cancel": "Cancel",
+  "add": "Add",
+  "remove": "Remove",
+  "work": "Work",
+  "rest": "Rest",
+  "prepare": "Prepare",
+  "finish": "Finish",
+  "group": "Group",
+  "restBetweenRounds": "Rest between rounds",
+  "indeterminate": "Until you move on",
+  "rounds": "Rounds",
+  "tooLongTitle": "The workout is too long",
+  "tooLongMessage": "With all the repeats it has {count} steps, at most {max} are allowed.",
+  "@tooLongMessage": {
+    "placeholders": {
+      "count": {"type": "int", "format": "decimalPattern"},
+      "max": {"type": "int", "format": "decimalPattern"}
+    }
+  },
+  "decrease": "10 seconds less",
+  "increase": "10 seconds more",
+  "minutes": "Minutes",
+  "seconds": "Seconds",
+  "paused": "Paused",
+  "play": "Resume",
+  "pause": "Pause",
+  "previous": "Previous",
+  "next": "Next",
+  "exit": "Exit",
+  "exitWorkout": "Exit workout",
+  "exitWorkoutMessage": "Are you sure?",
+  "workoutParts": "Workout parts",
+  "previousRound": "Previous round",
+  "nextRound": "Next round"
+}

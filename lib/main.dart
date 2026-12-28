@@ -1,11 +1,28 @@
+import 'package:evostream/l10n/app_localizations.dart';
 import 'package:evostream/screens/home_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:splice_ui/splice_ui.dart';
 
 void main() {
   runApp(const MainApp());
 }
 
-GlobalKey<NavigatorState> nKey = GlobalKey<NavigatorState>();
+const _brandColor = Color(0xFF7B3F73);
+
+final lightTheme = _buildTheme(Brightness.light);
+final darkTheme = _buildTheme(Brightness.dark);
+
+ThemeData _buildTheme(Brightness brightness) {
+  return DesignTokens.fromSeed(
+    primary: _brandColor,
+    brightness: brightness,
+  ).toThemeData();
+}
+
+const localizationsDelegates = [
+  Translator.delegate,
+  ...AppLocalizations.localizationsDelegates,
+];
 
 class MainApp extends StatelessWidget {
   const MainApp({super.key});
@@ -14,16 +31,12 @@ class MainApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'EvoStream',
-
-      navigatorKey: nKey,
       debugShowCheckedModeBanner: false,
       home: const HomeScreen(),
-      theme: ThemeData(
-        fontFamily: 'Poppins',
-        progressIndicatorTheme: const ProgressIndicatorThemeData(
-          year2023: false,
-        ),
-      ),
+      theme: lightTheme,
+      darkTheme: darkTheme,
+      localizationsDelegates: localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
     );
   }
 }
