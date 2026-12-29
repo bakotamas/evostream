@@ -4327,6 +4327,309 @@ class TrialEntryAthletesCompanion extends UpdateCompanion<TrialEntryAthlete> {
   }
 }
 
+class $ConnectionsTable extends Connections
+    with TableInfo<$ConnectionsTable, ConnectionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ConnectionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _serverMeta = const VerificationMeta('server');
+  @override
+  late final GeneratedColumn<String> server = GeneratedColumn<String>(
+    'server',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Map<String, dynamic>, String>
+  user = GeneratedColumn<String>(
+    'user',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<Map<String, dynamic>>($ConnectionsTable.$converteruser);
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, server, user, rev];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'connections';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ConnectionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('server')) {
+      context.handle(
+        _serverMeta,
+        server.isAcceptableOrUnknown(data['server']!, _serverMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_serverMeta);
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ConnectionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ConnectionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      server: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server'],
+      )!,
+      user: $ConnectionsTable.$converteruser.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}user'],
+        )!,
+      ),
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
+    );
+  }
+
+  @override
+  $ConnectionsTable createAlias(String alias) {
+    return $ConnectionsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<Map<String, dynamic>, String, Object?>
+  $converteruser = jsonConverter;
+}
+
+class ConnectionRow extends DataClass implements Insertable<ConnectionRow> {
+  final int id;
+  final String server;
+
+  /// The account the server gave at the login, in JSON.
+  final Map<String, dynamic> user;
+
+  /// The last revision downloaded.
+  final int rev;
+  const ConnectionRow({
+    required this.id,
+    required this.server,
+    required this.user,
+    required this.rev,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['server'] = Variable<String>(server);
+    {
+      map['user'] = Variable<String>(
+        $ConnectionsTable.$converteruser.toSql(user),
+      );
+    }
+    map['rev'] = Variable<int>(rev);
+    return map;
+  }
+
+  ConnectionsCompanion toCompanion(bool nullToAbsent) {
+    return ConnectionsCompanion(
+      id: Value(id),
+      server: Value(server),
+      user: Value(user),
+      rev: Value(rev),
+    );
+  }
+
+  factory ConnectionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ConnectionRow(
+      id: serializer.fromJson<int>(json['id']),
+      server: serializer.fromJson<String>(json['server']),
+      user: $ConnectionsTable.$converteruser.fromJson(
+        serializer.fromJson<Object?>(json['user']),
+      ),
+      rev: serializer.fromJson<int>(json['rev']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'server': serializer.toJson<String>(server),
+      'user': serializer.toJson<Object?>(
+        $ConnectionsTable.$converteruser.toJson(user),
+      ),
+      'rev': serializer.toJson<int>(rev),
+    };
+  }
+
+  ConnectionRow copyWith({
+    int? id,
+    String? server,
+    Map<String, dynamic>? user,
+    int? rev,
+  }) => ConnectionRow(
+    id: id ?? this.id,
+    server: server ?? this.server,
+    user: user ?? this.user,
+    rev: rev ?? this.rev,
+  );
+  ConnectionRow copyWithCompanion(ConnectionsCompanion data) {
+    return ConnectionRow(
+      id: data.id.present ? data.id.value : this.id,
+      server: data.server.present ? data.server.value : this.server,
+      user: data.user.present ? data.user.value : this.user,
+      rev: data.rev.present ? data.rev.value : this.rev,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConnectionRow(')
+          ..write('id: $id, ')
+          ..write('server: $server, ')
+          ..write('user: $user, ')
+          ..write('rev: $rev')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, server, user, rev);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ConnectionRow &&
+          other.id == this.id &&
+          other.server == this.server &&
+          other.user == this.user &&
+          other.rev == this.rev);
+}
+
+class ConnectionsCompanion extends UpdateCompanion<ConnectionRow> {
+  final Value<int> id;
+  final Value<String> server;
+  final Value<Map<String, dynamic>> user;
+  final Value<int> rev;
+  const ConnectionsCompanion({
+    this.id = const Value.absent(),
+    this.server = const Value.absent(),
+    this.user = const Value.absent(),
+    this.rev = const Value.absent(),
+  });
+  ConnectionsCompanion.insert({
+    this.id = const Value.absent(),
+    required String server,
+    required Map<String, dynamic> user,
+    this.rev = const Value.absent(),
+  }) : server = Value(server),
+       user = Value(user);
+  static Insertable<ConnectionRow> custom({
+    Expression<int>? id,
+    Expression<String>? server,
+    Expression<String>? user,
+    Expression<int>? rev,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (server != null) 'server': server,
+      if (user != null) 'user': user,
+      if (rev != null) 'rev': rev,
+    });
+  }
+
+  ConnectionsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? server,
+    Value<Map<String, dynamic>>? user,
+    Value<int>? rev,
+  }) {
+    return ConnectionsCompanion(
+      id: id ?? this.id,
+      server: server ?? this.server,
+      user: user ?? this.user,
+      rev: rev ?? this.rev,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (server.present) {
+      map['server'] = Variable<String>(server.value);
+    }
+    if (user.present) {
+      map['user'] = Variable<String>(
+        $ConnectionsTable.$converteruser.toSql(user.value),
+      );
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConnectionsCompanion(')
+          ..write('id: $id, ')
+          ..write('server: $server, ')
+          ..write('user: $user, ')
+          ..write('rev: $rev')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   late final $AthletesTable athletes = $AthletesTable(this);
@@ -4345,6 +4648,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TrialEntriesTable trialEntries = $TrialEntriesTable(this);
   late final $TrialEntryAthletesTable trialEntryAthletes =
       $TrialEntryAthletesTable(this);
+  late final $ConnectionsTable connections = $ConnectionsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4361,5 +4665,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     trialRuns,
     trialEntries,
     trialEntryAthletes,
+    connections,
   ];
 }

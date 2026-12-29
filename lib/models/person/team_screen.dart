@@ -4,6 +4,7 @@ import 'package:evostream/data/app_data.dart';
 import 'package:evostream/data/person_repository.dart';
 import 'package:evostream/l10n/app_localizations.dart';
 import 'package:evostream/models/person/person.dart';
+import 'package:evostream/models/server/invite_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:splice_ui/splice_ui.dart';
 
@@ -19,11 +20,13 @@ class TeamScreen extends StatelessWidget {
       tabs: {
         l10n.athletes: _PeopleList(
           people: data.athletes,
+          isCoach: false,
           addLabel: l10n.newAthlete,
           emptyTitle: l10n.noAthletes,
         ),
         l10n.coaches: _PeopleList(
           people: data.coaches,
+          isCoach: true,
           addLabel: l10n.newCoach,
           emptyTitle: l10n.noCoaches,
         ),
@@ -35,11 +38,13 @@ class TeamScreen extends StatelessWidget {
 class _PeopleList extends StatelessWidget {
   const _PeopleList({
     required this.people,
+    required this.isCoach,
     required this.addLabel,
     required this.emptyTitle,
   });
 
   final PersonRepository people;
+  final bool isCoach;
   final String addLabel;
   final String emptyTitle;
 
@@ -78,6 +83,12 @@ class _PeopleList extends StatelessWidget {
       trailing: MoreButton(
         entries: [
           .action(title: l10n.rename, icon: Icons.edit, onSelected: rename),
+          if (context.data.sync != null)
+            .action(
+              title: l10n.invite,
+              icon: Icons.qr_code,
+              onSelected: () => showInvite(context, person, isCoach: isCoach),
+            ),
           .action(
             title: person.archived ? l10n.restore : l10n.archive,
             icon: person.archived ? Icons.unarchive : Icons.archive,

@@ -1,3 +1,4 @@
+import 'package:evostream/models/server/sync_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:splice_ui/splice_ui.dart';
 
@@ -19,6 +20,7 @@ class TabbedPage extends StatelessWidget {
       child: AppPage.fixed(
         title: title,
         scrolledUnder: false,
+        actions: const [SyncIndicator()],
         body: Column(
           children: [
             TabStrip(

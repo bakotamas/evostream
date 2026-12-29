@@ -466,4 +466,264 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get northWest => 'North-west';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get data => 'Data';
+
+  @override
+  String get export => 'Save to a file';
+
+  @override
+  String get exportHint => 'Everything on this device, in one JSON file.';
+
+  @override
+  String get exported => 'The file is saved.';
+
+  @override
+  String get teamServer => 'Team server';
+
+  @override
+  String get joinTeam => 'Join a team';
+
+  @override
+  String get joinTeamHint =>
+      'Shares the plans, sessions and results between the coaches.';
+
+  @override
+  String get join => 'Join';
+
+  @override
+  String get scanInvite => 'Scan an invite';
+
+  @override
+  String get noCamera => 'The camera cannot be used';
+
+  @override
+  String get noCameraHint =>
+      'Allow it in the settings of the phone, or type in the address and the code.';
+
+  @override
+  String get serverAddress => 'Address of the server';
+
+  @override
+  String get serverAddressInvalid => 'This is not an address.';
+
+  @override
+  String get haveAccount => 'I have an account';
+
+  @override
+  String get haveCode => 'I have a code';
+
+  @override
+  String get inviteCode => 'Invite code';
+
+  @override
+  String get username => 'Username';
+
+  @override
+  String get chooseUsername => 'Choose a username';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get choosePassword => 'Choose a password';
+
+  @override
+  String get passwordHelper => 'At least 8 characters.';
+
+  @override
+  String get forgottenPassword =>
+      'Forgotten password? Another coach can give you a new invite code.';
+
+  @override
+  String get logIn => 'Log in';
+
+  @override
+  String get logInAgain => 'Log in again';
+
+  @override
+  String get uploadDataTitle => 'Upload what you have so far?';
+
+  @override
+  String get uploadDataMessage =>
+      'There are people, plans or sessions on this device. They can become part of the team, or stay apart: then you find them here again once you log out.';
+
+  @override
+  String get keepApart => 'Keep apart';
+
+  @override
+  String get upload => 'Upload';
+
+  @override
+  String get synced => 'In sync';
+
+  @override
+  String get syncing => 'Syncing…';
+
+  @override
+  String get syncNow => 'Sync now';
+
+  @override
+  String get offline => 'Offline';
+
+  @override
+  String changesWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes to upload',
+      one: '1 change to upload',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get updateServer => 'Update';
+
+  @override
+  String get accounts => 'Accounts and devices';
+
+  @override
+  String get coach => 'Coach';
+
+  @override
+  String get athlete => 'Athlete';
+
+  @override
+  String get thisDevice => 'This device';
+
+  @override
+  String lastUsed(String date) {
+    return 'Last used: $date';
+  }
+
+  @override
+  String get signOutDevice => 'Sign out';
+
+  @override
+  String get signOutDeviceTitle => 'Sign out this device?';
+
+  @override
+  String get signOutDeviceMessage =>
+      'It has to log in again to sync. What it has not uploaded yet stays on it.';
+
+  @override
+  String get removeAccount => 'Remove account';
+
+  @override
+  String removeAccountTitle(String name) {
+    return 'Remove the account of $name?';
+  }
+
+  @override
+  String get removeAccountMessage =>
+      'They cannot log in any more. Their results stay, and you can invite them again.';
+
+  @override
+  String get openInvites => 'Open invites';
+
+  @override
+  String get invite => 'Invite to the app';
+
+  @override
+  String inviteTitle(String name) {
+    return 'Invite for $name';
+  }
+
+  @override
+  String get inviteMessage =>
+      'Scan it in the app under Settings, or send the link. It can be used once, and also resets a forgotten password.';
+
+  @override
+  String validUntil(String date) {
+    return 'Valid until $date';
+  }
+
+  @override
+  String get copyInvite => 'Copy the link';
+
+  @override
+  String get logOut => 'Log out';
+
+  @override
+  String get logOutTitle => 'Log out of the team?';
+
+  @override
+  String get logOutMessage =>
+      'The data of the team is removed from this device, but stays on the server.';
+
+  @override
+  String logOutPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes are not uploaded yet, and will be lost.',
+      one: '1 change is not uploaded yet, and will be lost.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get errorUnreachable => 'The server cannot be reached.';
+
+  @override
+  String get errorNotAServer => 'There is no EvoStream server at this address.';
+
+  @override
+  String get errorAppTooOld =>
+      'The server needs a different version of the app.';
+
+  @override
+  String get errorNoAuthorization =>
+      'The web server drops the header needed to log in. See the description of the server.';
+
+  @override
+  String get errorUnauthorized => 'You have to log in again.';
+
+  @override
+  String get errorMigrationNeeded =>
+      'The server was updated. Its database has to be updated too.';
+
+  @override
+  String get errorRejected =>
+      'The server did not take some of the changes. They stay on this device.';
+
+  @override
+  String get errorHttpsRequired => 'The server can only be used over HTTPS.';
+
+  @override
+  String get errorWrongCredentials => 'Wrong username or password.';
+
+  @override
+  String get errorWrongCode => 'This code is wrong, used or expired.';
+
+  @override
+  String get errorUsernameTaken => 'This username is taken.';
+
+  @override
+  String get errorInvalidUsername =>
+      'The username has to be 3 to 50 characters: letters, digits, and . _ - @.';
+
+  @override
+  String get errorInvalidPassword =>
+      'The password has to be at least 8 characters, and not too long.';
+
+  @override
+  String get errorTooManyAttempts =>
+      'Too many attempts. Try again in 15 minutes.';
+
+  @override
+  String get errorServer => 'Something went wrong on the server.';
+
+  @override
+  String get errorAthlete =>
+      'This is the account of an athlete. The app for athletes comes in the next version.';
+
+  @override
+  String get errorOtherPerson =>
+      'This is the account of someone else. Log out first to change accounts.';
 }

@@ -3,8 +3,10 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+  connectivity_plus
   desktop_drop
   file_selector_windows
+  flutter_secure_storage_windows
   screen_retriever_windows
   speech_to_text_windows
   video_player_win

@@ -171,6 +171,19 @@ class TrialEntryAthletes extends Table {
   Set<Column> get primaryKey => {entryId, athleteId};
 }
 
+/// The team server the database is synced with. No row without one.
+@DataClassName('ConnectionRow')
+class Connections extends Table {
+  late final id = integer().autoIncrement()();
+  late final server = text()();
+
+  /// The account the server gave at the login, in JSON.
+  late final user = text().map(jsonConverter)();
+
+  /// The last revision downloaded.
+  late final rev = integer().withDefault(const Constant(0))();
+}
+
 @DriftDatabase(
   tables: [
     Athletes,
@@ -184,36 +197,56 @@ class TrialEntryAthletes extends Table {
     TrialRuns,
     TrialEntries,
     TrialEntryAthletes,
+    Connections,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'evostream'));
 
+  /// Keeps the data of a team apart from what is in the default database.
+  AppDatabase.team() : super(driftDatabase(name: 'evostream_team'));
+
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (migrator, from, to) async {
+      if (from < 2) await migrator.createTable(connections);
+    },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
 
   /// Writes [values] to a synced row and queues it for upload. Every change
   /// of such a row goes through here.
+  ///
+  /// Changing a row brings it back if it was deleted on another device
+  /// meanwhile, so that nothing made here gets lost.
   Future<void> change<T extends SyncColumns, D>(
     TableInfo<T, D> table,
     int id,
     Insertable<D> values,
   ) {
     return transaction(() async {
-      await (update(table)..where((t) => t.id.equals(id))).write(values);
       await customUpdate(
         'UPDATE ${table.actualTableName} '
-        'SET dirty = 1, version = version + 1 WHERE id = ?',
+        'SET deleted = 0, dirty = 1, version = version + 1 WHERE id = ?',
         variables: [Variable(id)],
         updates: {table},
         updateKind: .update,
       );
+      await (update(table)..where((t) => t.id.equals(id))).write(values);
+    });
+  }
+
+  /// Deletes everything, for good.
+  Future<void> wipe() {
+    return transaction(() async {
+      // Each table only refers to the ones before it.
+      for (final table in allTables.toList().reversed) {
+        await delete(table).go();
+      }
     });
   }
 }

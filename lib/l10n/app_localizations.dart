@@ -949,6 +949,444 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'North-west'**
   String get northWest;
+
+  /// No description provided for @settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settings;
+
+  /// No description provided for @data.
+  ///
+  /// In en, this message translates to:
+  /// **'Data'**
+  String get data;
+
+  /// No description provided for @export.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to a file'**
+  String get export;
+
+  /// No description provided for @exportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything on this device, in one JSON file.'**
+  String get exportHint;
+
+  /// No description provided for @exported.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is saved.'**
+  String get exported;
+
+  /// No description provided for @teamServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Team server'**
+  String get teamServer;
+
+  /// No description provided for @joinTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Join a team'**
+  String get joinTeam;
+
+  /// No description provided for @joinTeamHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shares the plans, sessions and results between the coaches.'**
+  String get joinTeamHint;
+
+  /// No description provided for @join.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get join;
+
+  /// No description provided for @scanInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan an invite'**
+  String get scanInvite;
+
+  /// No description provided for @noCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera cannot be used'**
+  String get noCamera;
+
+  /// No description provided for @noCameraHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow it in the settings of the phone, or type in the address and the code.'**
+  String get noCameraHint;
+
+  /// No description provided for @serverAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address of the server'**
+  String get serverAddress;
+
+  /// No description provided for @serverAddressInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not an address.'**
+  String get serverAddressInvalid;
+
+  /// No description provided for @haveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'I have an account'**
+  String get haveAccount;
+
+  /// No description provided for @haveCode.
+  ///
+  /// In en, this message translates to:
+  /// **'I have a code'**
+  String get haveCode;
+
+  /// No description provided for @inviteCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code'**
+  String get inviteCode;
+
+  /// No description provided for @username.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get username;
+
+  /// No description provided for @chooseUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a username'**
+  String get chooseUsername;
+
+  /// No description provided for @password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// No description provided for @choosePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a password'**
+  String get choosePassword;
+
+  /// No description provided for @passwordHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters.'**
+  String get passwordHelper;
+
+  /// No description provided for @forgottenPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgotten password? Another coach can give you a new invite code.'**
+  String get forgottenPassword;
+
+  /// No description provided for @logIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in'**
+  String get logIn;
+
+  /// No description provided for @logInAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in again'**
+  String get logInAgain;
+
+  /// No description provided for @uploadDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload what you have so far?'**
+  String get uploadDataTitle;
+
+  /// No description provided for @uploadDataMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'There are people, plans or sessions on this device. They can become part of the team, or stay apart: then you find them here again once you log out.'**
+  String get uploadDataMessage;
+
+  /// No description provided for @keepApart.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep apart'**
+  String get keepApart;
+
+  /// No description provided for @upload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload'**
+  String get upload;
+
+  /// No description provided for @synced.
+  ///
+  /// In en, this message translates to:
+  /// **'In sync'**
+  String get synced;
+
+  /// No description provided for @syncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get syncing;
+
+  /// No description provided for @syncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get syncNow;
+
+  /// No description provided for @offline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get offline;
+
+  /// No description provided for @changesWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 change to upload} other{{count} changes to upload}}'**
+  String changesWaiting(int count);
+
+  /// No description provided for @updateServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateServer;
+
+  /// No description provided for @accounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts and devices'**
+  String get accounts;
+
+  /// No description provided for @coach.
+  ///
+  /// In en, this message translates to:
+  /// **'Coach'**
+  String get coach;
+
+  /// No description provided for @athlete.
+  ///
+  /// In en, this message translates to:
+  /// **'Athlete'**
+  String get athlete;
+
+  /// No description provided for @thisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get thisDevice;
+
+  /// No description provided for @lastUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Last used: {date}'**
+  String lastUsed(String date);
+
+  /// No description provided for @signOutDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOutDevice;
+
+  /// No description provided for @signOutDeviceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out this device?'**
+  String get signOutDeviceTitle;
+
+  /// No description provided for @signOutDeviceMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'It has to log in again to sync. What it has not uploaded yet stays on it.'**
+  String get signOutDeviceMessage;
+
+  /// No description provided for @removeAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove account'**
+  String get removeAccount;
+
+  /// No description provided for @removeAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the account of {name}?'**
+  String removeAccountTitle(String name);
+
+  /// No description provided for @removeAccountMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'They cannot log in any more. Their results stay, and you can invite them again.'**
+  String get removeAccountMessage;
+
+  /// No description provided for @openInvites.
+  ///
+  /// In en, this message translates to:
+  /// **'Open invites'**
+  String get openInvites;
+
+  /// No description provided for @invite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite to the app'**
+  String get invite;
+
+  /// No description provided for @inviteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite for {name}'**
+  String inviteTitle(String name);
+
+  /// No description provided for @inviteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan it in the app under Settings, or send the link. It can be used once, and also resets a forgotten password.'**
+  String get inviteMessage;
+
+  /// No description provided for @validUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid until {date}'**
+  String validUntil(String date);
+
+  /// No description provided for @copyInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the link'**
+  String get copyInvite;
+
+  /// No description provided for @logOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get logOut;
+
+  /// No description provided for @logOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out of the team?'**
+  String get logOutTitle;
+
+  /// No description provided for @logOutMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The data of the team is removed from this device, but stays on the server.'**
+  String get logOutMessage;
+
+  /// No description provided for @logOutPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 change is not uploaded yet, and will be lost.} other{{count} changes are not uploaded yet, and will be lost.}}'**
+  String logOutPending(int count);
+
+  /// No description provided for @errorUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The server cannot be reached.'**
+  String get errorUnreachable;
+
+  /// No description provided for @errorNotAServer.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no EvoStream server at this address.'**
+  String get errorNotAServer;
+
+  /// No description provided for @errorAppTooOld.
+  ///
+  /// In en, this message translates to:
+  /// **'The server needs a different version of the app.'**
+  String get errorAppTooOld;
+
+  /// No description provided for @errorNoAuthorization.
+  ///
+  /// In en, this message translates to:
+  /// **'The web server drops the header needed to log in. See the description of the server.'**
+  String get errorNoAuthorization;
+
+  /// No description provided for @errorUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'You have to log in again.'**
+  String get errorUnauthorized;
+
+  /// No description provided for @errorMigrationNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'The server was updated. Its database has to be updated too.'**
+  String get errorMigrationNeeded;
+
+  /// No description provided for @errorRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not take some of the changes. They stay on this device.'**
+  String get errorRejected;
+
+  /// No description provided for @errorHttpsRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'The server can only be used over HTTPS.'**
+  String get errorHttpsRequired;
+
+  /// No description provided for @errorWrongCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong username or password.'**
+  String get errorWrongCredentials;
+
+  /// No description provided for @errorWrongCode.
+  ///
+  /// In en, this message translates to:
+  /// **'This code is wrong, used or expired.'**
+  String get errorWrongCode;
+
+  /// No description provided for @errorUsernameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This username is taken.'**
+  String get errorUsernameTaken;
+
+  /// No description provided for @errorInvalidUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'The username has to be 3 to 50 characters: letters, digits, and . _ - @.'**
+  String get errorInvalidUsername;
+
+  /// No description provided for @errorInvalidPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'The password has to be at least 8 characters, and not too long.'**
+  String get errorInvalidPassword;
+
+  /// No description provided for @errorTooManyAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again in 15 minutes.'**
+  String get errorTooManyAttempts;
+
+  /// No description provided for @errorServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on the server.'**
+  String get errorServer;
+
+  /// No description provided for @errorAthlete.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the account of an athlete. The app for athletes comes in the next version.'**
+  String get errorAthlete;
+
+  /// No description provided for @errorOtherPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the account of someone else. Log out first to change accounts.'**
+  String get errorOtherPerson;
 }
 
 class _AppLocalizationsDelegate

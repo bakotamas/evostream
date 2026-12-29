@@ -458,4 +458,251 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get northWest => 'Északnyugati';
+
+  @override
+  String get settings => 'Beállítások';
+
+  @override
+  String get data => 'Adatok';
+
+  @override
+  String get export => 'Mentés fájlba';
+
+  @override
+  String get exportHint => 'Minden adat erről az eszközről, egy JSON fájlban.';
+
+  @override
+  String get exported => 'A fájl elmentve.';
+
+  @override
+  String get teamServer => 'Csapat szervere';
+
+  @override
+  String get joinTeam => 'Csatlakozás csapathoz';
+
+  @override
+  String get joinTeamHint =>
+      'Közös tervek, edzések és eredmények az edzők között.';
+
+  @override
+  String get join => 'Csatlakozás';
+
+  @override
+  String get scanInvite => 'Meghívó beolvasása';
+
+  @override
+  String get noCamera => 'A kamera nem használható';
+
+  @override
+  String get noCameraHint =>
+      'Engedélyezd a telefon beállításaiban, vagy írd be a címet és a kódot.';
+
+  @override
+  String get serverAddress => 'A szerver címe';
+
+  @override
+  String get serverAddressInvalid => 'Ez nem érvényes cím.';
+
+  @override
+  String get haveAccount => 'Van fiókom';
+
+  @override
+  String get haveCode => 'Meghívókódom van';
+
+  @override
+  String get inviteCode => 'Meghívókód';
+
+  @override
+  String get username => 'Felhasználónév';
+
+  @override
+  String get chooseUsername => 'Válassz felhasználónevet';
+
+  @override
+  String get password => 'Jelszó';
+
+  @override
+  String get choosePassword => 'Válassz jelszót';
+
+  @override
+  String get passwordHelper => 'Legalább 8 karakter.';
+
+  @override
+  String get forgottenPassword =>
+      'Elfelejtetted a jelszavad? Egy másik edző adhat új meghívókódot.';
+
+  @override
+  String get logIn => 'Belépés';
+
+  @override
+  String get logInAgain => 'Új belépés';
+
+  @override
+  String get uploadDataTitle => 'Feltöltöd az eddigi adataidat?';
+
+  @override
+  String get uploadDataMessage =>
+      'Ezen az eszközön már vannak emberek, tervek vagy edzések. Bekerülhetnek a csapat adatai közé, vagy külön maradhatnak: ekkor kijelentkezés után találod meg őket újra.';
+
+  @override
+  String get keepApart => 'Maradjon külön';
+
+  @override
+  String get upload => 'Feltöltés';
+
+  @override
+  String get synced => 'Szinkronban';
+
+  @override
+  String get syncing => 'Szinkronizálás…';
+
+  @override
+  String get syncNow => 'Szinkronizálás most';
+
+  @override
+  String get offline => 'Offline';
+
+  @override
+  String changesWaiting(int count) {
+    return '$count változás vár feltöltésre';
+  }
+
+  @override
+  String get updateServer => 'Frissítés';
+
+  @override
+  String get accounts => 'Fiókok és eszközök';
+
+  @override
+  String get coach => 'Edző';
+
+  @override
+  String get athlete => 'Versenyző';
+
+  @override
+  String get thisDevice => 'Ez az eszköz';
+
+  @override
+  String lastUsed(String date) {
+    return 'Utoljára: $date';
+  }
+
+  @override
+  String get signOutDevice => 'Kijelentkeztetés';
+
+  @override
+  String get signOutDeviceTitle => 'Kijelentkezteted ezt az eszközt?';
+
+  @override
+  String get signOutDeviceMessage =>
+      'A szinkronhoz újra be kell lépni rajta. A még fel nem töltött adatai megmaradnak rajta.';
+
+  @override
+  String get removeAccount => 'Fiók törlése';
+
+  @override
+  String removeAccountTitle(String name) {
+    return 'Törlöd $name fiókját?';
+  }
+
+  @override
+  String get removeAccountMessage =>
+      'Többé nem tud belépni. Az eredményei megmaradnak, és később újra meghívhatod.';
+
+  @override
+  String get openInvites => 'Nyitott meghívók';
+
+  @override
+  String get invite => 'Meghívás az appba';
+
+  @override
+  String inviteTitle(String name) {
+    return 'Meghívó: $name';
+  }
+
+  @override
+  String get inviteMessage =>
+      'Az appban a Beállítások alatt olvasható be, vagy küldd el a linket. Egyszer használható, elfelejtett jelszóhoz is jó.';
+
+  @override
+  String validUntil(String date) {
+    return 'Érvényes: $date';
+  }
+
+  @override
+  String get copyInvite => 'Link másolása';
+
+  @override
+  String get logOut => 'Kijelentkezés';
+
+  @override
+  String get logOutTitle => 'Kijelentkezel a csapatból?';
+
+  @override
+  String get logOutMessage =>
+      'A csapat adatai lekerülnek erről az eszközről, de a szerveren megmaradnak.';
+
+  @override
+  String logOutPending(int count) {
+    return '$count változás még nincs feltöltve, ez elveszik.';
+  }
+
+  @override
+  String get errorUnreachable => 'A szerver nem érhető el.';
+
+  @override
+  String get errorNotAServer => 'Ezen a címen nincs EvoStream szerver.';
+
+  @override
+  String get errorAppTooOld => 'A szerverhez az app másik verziója kell.';
+
+  @override
+  String get errorNoAuthorization =>
+      'A webszerver eldobja a belépéshez szükséges fejlécet. Részletek a szerver leírásában.';
+
+  @override
+  String get errorUnauthorized => 'Újra be kell lépned.';
+
+  @override
+  String get errorMigrationNeeded =>
+      'A szerver új verziót kapott, az adatbázisát is frissíteni kell.';
+
+  @override
+  String get errorRejected =>
+      'A szerver néhány változást nem fogadott el. Ezek megmaradnak ezen az eszközön.';
+
+  @override
+  String get errorHttpsRequired => 'A szerver csak HTTPS-sel használható.';
+
+  @override
+  String get errorWrongCredentials => 'Hibás felhasználónév vagy jelszó.';
+
+  @override
+  String get errorWrongCode => 'Hibás, felhasznált vagy lejárt kód.';
+
+  @override
+  String get errorUsernameTaken => 'Ez a felhasználónév foglalt.';
+
+  @override
+  String get errorInvalidUsername =>
+      'A felhasználónév 3–50 karakter: betű, szám és . _ - @ lehet benne.';
+
+  @override
+  String get errorInvalidPassword =>
+      'A jelszó legalább 8 karakter legyen, és ne túl hosszú.';
+
+  @override
+  String get errorTooManyAttempts =>
+      'Túl sok próbálkozás. Próbáld újra 15 perc múlva.';
+
+  @override
+  String get errorServer => 'Hiba történt a szerveren.';
+
+  @override
+  String get errorAthlete =>
+      'Ez versenyzői fiók. A versenyzői felület a következő verzióban érkezik.';
+
+  @override
+  String get errorOtherPerson =>
+      'Ez valaki más fiókja. Fiókváltáshoz előbb jelentkezz ki.';
 }
