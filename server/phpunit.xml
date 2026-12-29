@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="tests/bootstrap.php" cacheDirectory=".phpunit.cache" colors="true"
+         failOnWarning="true" failOnNotice="true" failOnDeprecation="true">
+  <testsuites>
+    <testsuite name="server">
+      <directory>tests</directory>
+    </testsuite>
+  </testsuites>
+  <php>
+    <!-- The MySQL of Laragon. Environment variables of the same name win. -->
+    <env name="DB_HOST" value="127.0.0.1:3306"/>
+    <env name="DB_USER" value="root"/>
+    <env name="DB_PASSWORD" value=""/>
+    <env name="DB_DATABASE" value="evostream_test"/>
+  </php>
+</phpunit>

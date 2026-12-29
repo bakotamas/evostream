@@ -1,0 +1,14 @@
+{
+    "description": "Only for the tests, the server itself needs no packages.",
+    "require": {
+        "php": ">=8.3"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^12.0"
+    },
+    "config": {
+        "platform": {
+            "php": "8.3.0"
+        }
+    }
+}

@@ -1,0 +1,8 @@
+# Apache often drops this header before it gets to PHP.
+<IfModule mod_setenvif.c>
+SetEnvIf Authorization "(.+)" HTTP_AUTHORIZATION=$1
+</IfModule>
+
+<Files "config.php">
+Require all denied
+</Files>
