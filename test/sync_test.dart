@@ -435,6 +435,93 @@ void main() {
       expect(await b.athletes, isNot(contains(name)));
     });
 
+    test(
+      'an athlete gets their own sessions and times, and no more',
+      () async {
+        await a.join();
+        final data = await a.data;
+        final anna = await data.athletes.add(unique('Anna'));
+        final bence = await data.athletes.add(unique('Bence'));
+        final name = unique('Trials');
+        final workout = Workout(
+          name: name,
+          parts: const [TimeTrialBlock(id: 1)],
+        );
+        await data.workouts.save(workout);
+        final id = await data.sessions.save(
+          WorkoutSession(
+            workout: workout,
+            plannedAt: DateTime(2027),
+            athleteIds: [anna, bence],
+          ),
+        );
+        await data.sessions.save(
+          WorkoutSession(
+            workout: workout,
+            plannedAt: DateTime(2027),
+            athleteIds: [bence],
+          ),
+        );
+        await data.trials.save(
+          id,
+          TrialRun(
+            partId: 1,
+            round: 0,
+            startMode: .handicap,
+            defaultInterval: 30.s,
+            startedAt: DateTime(2027),
+            entries: [
+              TrialEntry(athleteIds: [bence], finish: 100.s),
+              TrialEntry(athleteIds: [anna], finish: 120.s),
+            ],
+          ),
+        );
+        await a.syncNow();
+        final uuid = await data.store.uuidOfPerson(anna, isCoach: false);
+        final invite = await (await a.sync).client.post('invites', {
+          'role': 'athlete',
+          'profileId': uuid,
+        });
+
+        final signIn = await (await b.host).signIn(
+          server: serverAddress,
+          username: unique('anna'),
+          password: 'titkos-jelszo',
+          code: invite['code'] as String,
+        );
+        expect(signIn.user.isCoach, isFalse);
+        await (await b.host).connect(signIn, keepApart: false);
+        await b.syncNow();
+
+        final other = await b.data;
+        expect(await other.workouts.getAll(), isEmpty);
+        final session = (await other.sessions.watchAll().first).single;
+        expect(session.workout.name, name);
+        expect(session.athleteIds, hasLength(2));
+        final results = await other.trials.resultsIn(session.id!, uuid);
+        expect(results.single.time, 90.s);
+        final run = (await other.trials.ofSession(session.id!)).single;
+        expect(run.entries, hasLength(1));
+
+        // Taken out of the session, so that is gone from the device as well.
+        await data.sessions.save(
+          WorkoutSession(
+            id: id,
+            workout: workout,
+            plannedAt: DateTime(2027),
+            athleteIds: [bence],
+          ),
+        );
+        await a.syncNow();
+        await b.syncNow();
+        expect(await other.sessions.watchAll().first, isEmpty);
+        expect(await other.trials.watchResultsOf(uuid).first, isEmpty);
+      },
+      skip: realServer == null
+          ? 'The fake server gives everyone the same'
+          : null,
+    );
+
     test('a long time offline, in many pages', () async {
       await a.join();
       final prefix = unique('Many');

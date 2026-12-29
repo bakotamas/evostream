@@ -31,6 +31,10 @@ class AppData {
 
   /// Null without a team server.
   final SyncService? sync;
+
+  /// Whether the user may change the data. An athlete of a team only reads
+  /// it, the server takes nothing from them.
+  bool get isCoach => sync?.user.isCoach ?? true;
 }
 
 /// Gives the app its [data]. Goes above the navigator, so that every page

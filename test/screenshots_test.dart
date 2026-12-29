@@ -6,6 +6,7 @@ library;
 
 import 'package:clock/clock.dart';
 import 'package:evostream/data/app_data.dart';
+import 'package:evostream/data/data_host.dart';
 import 'package:evostream/l10n/app_localizations.dart';
 import 'package:evostream/main.dart';
 import 'package:evostream/models/session/weather.dart';
@@ -19,9 +20,11 @@ import 'package:evostream/screens/home_screen.dart';
 import 'package:evostream/utils/integer_extension.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golden_screenshot/golden_screenshot.dart';
 
+import 'fake_server.dart';
 import 'pump_app.dart';
 
 void main() {
@@ -123,6 +126,18 @@ void main() {
         ),
       ),
       seed: _seedTrial,
+    );
+    _screenshot(
+      '17_athlete_session',
+      home: const HomeScreen(),
+      loadData: _athleteData,
+      beforeScreenshot: open(['Second trial']),
+    );
+    _screenshot(
+      '18_athlete_progress',
+      home: const HomeScreen(),
+      loadData: _athleteData,
+      beforeScreenshot: open(['Progress']),
     );
     _screenshot(
       '2_editor',
@@ -235,6 +250,29 @@ void main() {
 
 const _trialTeam = ['Anna Kiss', 'Bence Nagy', 'Csaba Tóth', 'Dóra', 'Emma'];
 
+/// What an athlete has, downloaded from the server of the team.
+Future<AppData> _athleteData() async {
+  FlutterSecureStorage.setMockInitialValues({});
+  final server = FakeServer()..role = 'athlete';
+  addTrialSessions(server);
+  final host = await DataHost.open(
+    local: memoryDatabase(),
+    team: memoryDatabase(),
+    online: ValueNotifier(true),
+    httpClient: server.client,
+  );
+  await host.connect(
+    await host.signIn(
+      server: Uri.parse('https://team.example/evo/'),
+      username: 'anna',
+      password: 'titkos-jelszo',
+    ),
+    keepApart: false,
+  );
+  await host.data.sync!.sync();
+  return host.data;
+}
+
 /// A running session that is at a time trial with a handicap.
 Future<void> _seedTrial(AppData data) async {
   final athletes = [
@@ -332,6 +370,7 @@ Future<void> _seedTeam(AppData data) async {
 void _screenshot(
   String description, {
   required Widget home,
+  Future<AppData> Function()? loadData,
   Future<void> Function(AppData data)? seed,
   Future<void> Function(WidgetTester tester)? beforeScreenshot,
 }) {
@@ -343,7 +382,7 @@ void _screenshot(
         final device = goldenDevice.device;
 
         // 1️⃣ Pump the widget first
-        final data = memoryData();
+        final data = await loadData?.call() ?? memoryData();
         await seed?.call(data);
         await tester.pumpWidget(
           AppDataScope(

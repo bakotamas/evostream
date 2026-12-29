@@ -250,6 +250,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noSessionsHint => 'Start or schedule one from a plan.';
 
   @override
+  String get noSessionsHintAthlete =>
+      'The sessions you take part in show up here.';
+
+  @override
   String get running => 'In progress';
 
   @override
@@ -316,6 +320,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get more => 'More';
+
+  @override
+  String get progress => 'Progress';
+
+  @override
+  String get noResults => 'No times yet';
+
+  @override
+  String get noResultsHint =>
+      'After the time trials you can follow your progress here.';
+
+  @override
+  String get bestTime => 'Best time';
+
+  @override
+  String get withoutDistance => 'No distance';
+
+  @override
+  String get ownResults => 'My results';
+
+  @override
+  String get workout => 'The workout';
 
   @override
   String get distances => 'Distances';
@@ -490,7 +516,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get joinTeamHint =>
-      'Shares the plans, sessions and results between the coaches.';
+      'The coaches plan together, the athletes see their sessions and results.';
 
   @override
   String get join => 'Join';
@@ -537,7 +563,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get forgottenPassword =>
-      'Forgotten password? Another coach can give you a new invite code.';
+      'Forgotten password? A coach can give you a new invite code.';
 
   @override
   String get logIn => 'Log in';
@@ -551,6 +577,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get uploadDataMessage =>
       'There are people, plans or sessions on this device. They can become part of the team, or stay apart: then you find them here again once you log out.';
+
+  @override
+  String get dataKeptApartTitle => 'What you have so far stays apart';
+
+  @override
+  String get dataKeptApartMessage =>
+      'As an athlete you can only read the data of the team. What was on this device does not go to the team, and you find it here again once you log out.';
+
+  @override
+  String get gotIt => 'OK';
 
   @override
   String get keepApart => 'Keep apart';
@@ -718,10 +754,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorServer => 'Something went wrong on the server.';
-
-  @override
-  String get errorAthlete =>
-      'This is the account of an athlete. The app for athletes comes in the next version.';
 
   @override
   String get errorOtherPerson =>

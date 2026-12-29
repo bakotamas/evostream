@@ -542,6 +542,12 @@ abstract class AppLocalizations {
   /// **'Start or schedule one from a plan.'**
   String get noSessionsHint;
 
+  /// No description provided for @noSessionsHintAthlete.
+  ///
+  /// In en, this message translates to:
+  /// **'The sessions you take part in show up here.'**
+  String get noSessionsHintAthlete;
+
   /// No description provided for @running.
   ///
   /// In en, this message translates to:
@@ -655,6 +661,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More'**
   String get more;
+
+  /// No description provided for @progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get progress;
+
+  /// No description provided for @noResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No times yet'**
+  String get noResults;
+
+  /// No description provided for @noResultsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'After the time trials you can follow your progress here.'**
+  String get noResultsHint;
+
+  /// No description provided for @bestTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Best time'**
+  String get bestTime;
+
+  /// No description provided for @withoutDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'No distance'**
+  String get withoutDistance;
+
+  /// No description provided for @ownResults.
+  ///
+  /// In en, this message translates to:
+  /// **'My results'**
+  String get ownResults;
+
+  /// No description provided for @workout.
+  ///
+  /// In en, this message translates to:
+  /// **'The workout'**
+  String get workout;
 
   /// No description provided for @distances.
   ///
@@ -995,7 +1043,7 @@ abstract class AppLocalizations {
   /// No description provided for @joinTeamHint.
   ///
   /// In en, this message translates to:
-  /// **'Shares the plans, sessions and results between the coaches.'**
+  /// **'The coaches plan together, the athletes see their sessions and results.'**
   String get joinTeamHint;
 
   /// No description provided for @join.
@@ -1085,7 +1133,7 @@ abstract class AppLocalizations {
   /// No description provided for @forgottenPassword.
   ///
   /// In en, this message translates to:
-  /// **'Forgotten password? Another coach can give you a new invite code.'**
+  /// **'Forgotten password? A coach can give you a new invite code.'**
   String get forgottenPassword;
 
   /// No description provided for @logIn.
@@ -1111,6 +1159,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'There are people, plans or sessions on this device. They can become part of the team, or stay apart: then you find them here again once you log out.'**
   String get uploadDataMessage;
+
+  /// No description provided for @dataKeptApartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What you have so far stays apart'**
+  String get dataKeptApartTitle;
+
+  /// No description provided for @dataKeptApartMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'As an athlete you can only read the data of the team. What was on this device does not go to the team, and you find it here again once you log out.'**
+  String get dataKeptApartMessage;
+
+  /// No description provided for @gotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get gotIt;
 
   /// No description provided for @keepApart.
   ///
@@ -1375,12 +1441,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong on the server.'**
   String get errorServer;
-
-  /// No description provided for @errorAthlete.
-  ///
-  /// In en, this message translates to:
-  /// **'This is the account of an athlete. The app for athletes comes in the next version.'**
-  String get errorAthlete;
 
   /// No description provided for @errorOtherPerson.
   ///

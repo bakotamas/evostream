@@ -5,13 +5,18 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Evostream</string>
+	<string>EvoStream</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>hu</string>
+	</array>
 	<key>CFBundleName</key>
 	<string>evostream</string>
 	<key>CFBundlePackageType</key>
@@ -45,6 +50,12 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>To scan the invite of a team.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>EvoStream does not record sound. Only a component it is built with could ask for it.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>EvoStream does not use your photos. Only a component it is built with could ask for them.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>EvoStream does not listen to speech. Only a component it is built with could ask for it.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 </dict>

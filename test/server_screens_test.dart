@@ -6,6 +6,7 @@ import 'package:evostream/data/database.dart';
 import 'package:evostream/main.dart';
 import 'package:evostream/models/server/accounts_screen.dart';
 import 'package:evostream/models/server/join_screen.dart';
+import 'package:evostream/models/session/session_details_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -122,14 +123,102 @@ void main() {
     await stop(tester);
   });
 
-  testWidgets('an athlete is told to wait', (tester) async {
-    server.role = 'athlete';
-    await start(tester);
-    await join(tester);
-    expect(find.textContaining('account of an athlete'), findsOneWidget);
-    expect(host.data.sync, isNull);
-    expect(server.tokens, isEmpty);
-    await stop(tester);
+  group('an athlete', () {
+    setUp(() => server.role = 'athlete');
+
+    testWidgets('only reads the sessions, and sees their own times', (
+      tester,
+    ) async {
+      addTrialSessions(server);
+      await start(tester);
+      await join(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Plans'), findsNothing);
+      expect(find.text('Team'), findsNothing);
+      expect(find.text('Schedule'), findsNothing);
+      expect(find.text('Quick start'), findsOneWidget);
+      expect(find.text('Upcoming'), findsOneWidget);
+      // It runs on the phone of the coach.
+      expect(find.text('In progress'), findsOneWidget);
+      expect(find.text('Continue'), findsNothing);
+
+      await tap(tester, find.text('Second trial'));
+      expect(find.byType(SessionDetailsScreen), findsOneWidget);
+      expect(find.text('Bay loop (1850 m)'), findsNWidgets(2));
+      // Started a minute after the run, whose first starter is not known.
+      expect(find.text('7:30.00'), findsOneWidget);
+      expect(find.text('Anna, Bence'), findsOneWidget);
+      expect(find.text('Warm clothes'), findsOneWidget);
+      expect(
+        find.text('Snow · -2 °C · Wind: 2.5 m/s, north-west'),
+        findsOneWidget,
+      );
+      expect(find.text('Left at the buoy'), findsOneWidget);
+      expect(find.text('Save'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await tap(tester, find.text('Progress').last);
+      expect(find.byType(CollapsibleSection), findsNWidgets(2));
+      expect(
+        find.descendant(
+          of: find.byType(StatTile).first,
+          matching: find.text('7:30.00'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<BarChart>(find.byType(BarChart))
+            .entries
+            .map(
+              (entry) => entry.value,
+            ),
+        [8, 7.5],
+      );
+      expect(find.text('Anna + Bence'), findsOneWidget);
+
+      await tap(tester, find.text('Settings').last);
+      await tap(tester, find.text('Accounts and devices'));
+      expect(find.byType(AccountsScreen), findsOneWidget);
+      expect(find.byType(ErrorState), findsNothing);
+      expect(server.requests, isNot(contains('invites')));
+      expect(server.requests, isNot(contains('sync/push')));
+      await stop(tester);
+    });
+
+    testWidgets('leaves what is on the device out of the team', (
+      tester,
+    ) async {
+      await start(tester, athletes: ['Zoe']);
+      await join(tester);
+      expect(find.text('Upload'), findsNothing);
+      await tap(tester, find.text('OK'));
+      expect(host.data.isCoach, isFalse);
+      expect(server.records, isEmpty);
+      expect(find.text('No sessions yet'), findsOneWidget);
+      await tap(tester, find.text('Progress').last);
+      expect(find.text('No times yet'), findsOneWidget);
+
+      await tap(tester, find.text('Settings').last);
+      await tap(tester, find.text('Log out'));
+      await tap(tester, find.text('Log out').last);
+      await tap(tester, find.text('Team').last);
+      expect(find.text('Zoe'), findsOneWidget);
+      await stop(tester);
+    });
+
+    testWidgets('cannot update the server', (tester) async {
+      await start(tester);
+      await join(tester);
+      server.error = 'migration_needed';
+      await host.data.sync!.sync();
+      await tap(tester, find.text('Settings').last);
+      expect(find.textContaining('database has to be updated'), findsOneWidget);
+      expect(find.text('Update'), findsNothing);
+      await stop(tester);
+    });
   });
 
   testWidgets('a pasted invite fills in the address and the code', (

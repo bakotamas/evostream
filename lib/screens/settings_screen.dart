@@ -134,12 +134,13 @@ class _Server extends StatelessWidget {
                   label: l10n.logIn,
                   onPressed: () => openJoinScreen(context, again: true),
                 ),
-                ServerException.migrationNeeded => Button.tonal(
-                  size: .sm,
-                  label: l10n.updateServer,
-                  selfLoading: true,
-                  onPressed: () => _migrate(context),
-                ),
+                ServerException.migrationNeeded when sync.user.isCoach =>
+                  Button.tonal(
+                    size: .sm,
+                    label: l10n.updateServer,
+                    selfLoading: true,
+                    onPressed: () => _migrate(context),
+                  ),
                 _ => Button.icon(
                   icon: Icons.refresh,
                   tooltip: l10n.syncNow,

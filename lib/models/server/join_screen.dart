@@ -1,4 +1,5 @@
 import 'package:evostream/data/app_data.dart';
+import 'package:evostream/data/data_host.dart';
 import 'package:evostream/data/sync/server_client.dart';
 import 'package:evostream/l10n/app_localizations.dart';
 import 'package:evostream/models/server/scan_screen.dart';
@@ -29,9 +30,6 @@ class _JoinScreenState extends State<JoinScreen> {
   bool _hasCode = false;
   String _username = '';
   String _password = '';
-
-  /// What becomes of the data on the device, once the user has told.
-  bool? _keepApart;
 
   @override
   void initState() {
@@ -72,21 +70,14 @@ class _JoinScreenState extends State<JoinScreen> {
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context);
     final host = context.dataHost;
-    if (!widget.again && _keepApart == null) {
-      _keepApart = await _askWhatToKeep(l10n);
-    }
     final signIn = await host.signIn(
       server: parseServerLink(_server.text)!.server,
       code: _hasCode ? _code.text : null,
       username: _username,
       password: _password,
     );
-    if (!signIn.user.isCoach) {
-      await host.cancel(signIn.client);
-      throw _Refused(l10n.errorAthlete);
-    }
     if (!widget.again) {
-      return host.connect(signIn, keepApart: _keepApart!);
+      return host.connect(signIn, keepApart: await _keepApart(l10n, signIn));
     }
     if (signIn.user.profileId != host.data.sync!.user.profileId) {
       await host.cancel(signIn.client);
@@ -95,26 +86,38 @@ class _JoinScreenState extends State<JoinScreen> {
     await host.reconnect(signIn);
   }
 
-  /// Whether to keep what is on the device out of the team.
-  Future<bool> _askWhatToKeep(AppLocalizations l10n) async {
+  /// Whether to keep what is on the device out of the team. An athlete cannot
+  /// upload it.
+  Future<bool> _keepApart(AppLocalizations l10n, SignIn signIn) async {
+    final isCoach = signIn.user.isCoach;
+    if (!mounted) return true;
     if (await context.data.store.isEmpty) return false;
-    if (!mounted) throw const SubmitCancelled();
+    if (!mounted) return true;
     final keepApart =
         await DialogBuilder(
-          title: l10n.uploadDataTitle,
-          message: l10n.uploadDataMessage,
+          title: isCoach ? l10n.uploadDataTitle : l10n.dataKeptApartTitle,
+          message: isCoach ? l10n.uploadDataMessage : l10n.dataKeptApartMessage,
+          // The invite is used up by now, there is no way back.
+          dismissibleOnTapOutside: false,
         ).show<bool>(
           context,
           actions: [
-            DialogAction(label: l10n.keepApart, onPressed: () => true),
-            DialogAction(
-              label: l10n.upload,
-              type: .filled,
-              onPressed: () => false,
-            ),
+            if (isCoach) ...[
+              DialogAction(label: l10n.keepApart, onPressed: () => true),
+              DialogAction(
+                label: l10n.upload,
+                type: .filled,
+                onPressed: () => false,
+              ),
+            ] else
+              DialogAction(
+                label: l10n.gotIt,
+                type: .filled,
+                onPressed: () => true,
+              ),
           ],
         );
-    return keepApart ?? (throw const SubmitCancelled());
+    return keepApart!;
   }
 
   @override

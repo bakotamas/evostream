@@ -9,12 +9,15 @@ class TrialDistanceRepository {
   final AppDatabase _db;
 
   /// Every distance, the archived too, by name.
-  Stream<List<TrialDistance>> watchAll() {
-    final query = _db.select(_db.trialDistances)..where((t) => t.deleted.not());
-    return query.watch().map(
-      (distances) => distances.sortedByName((distance) => distance.name),
-    );
-  }
+  Stream<List<TrialDistance>> watchAll() => _all.watch().map(_sorted);
+
+  Future<List<TrialDistance>> getAll() async => _sorted(await _all.get());
+
+  SimpleSelectStatement<$TrialDistancesTable, TrialDistance> get _all =>
+      _db.select(_db.trialDistances)..where((t) => t.deleted.not());
+
+  List<TrialDistance> _sorted(List<TrialDistance> distances) =>
+      distances.sortedByName((distance) => distance.name);
 
   Future<TrialDistance> find(int id) {
     final query = _db.select(_db.trialDistances)..where((t) => t.id.equals(id));

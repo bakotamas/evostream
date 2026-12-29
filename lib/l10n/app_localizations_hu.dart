@@ -249,6 +249,10 @@ class AppLocalizationsHu extends AppLocalizations {
   String get noSessionsHint => 'Tervből indíthatsz vagy írhatsz ki egyet.';
 
   @override
+  String get noSessionsHintAthlete =>
+      'Itt jelennek meg az edzések, amelyekre beosztanak.';
+
+  @override
   String get running => 'Folyamatban';
 
   @override
@@ -309,6 +313,27 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get more => 'Továbbiak';
+
+  @override
+  String get progress => 'Fejlődés';
+
+  @override
+  String get noResults => 'Még nincs időeredmény';
+
+  @override
+  String get noResultsHint => 'Az időmérések után itt követheted a fejlődésed.';
+
+  @override
+  String get bestTime => 'Legjobb idő';
+
+  @override
+  String get withoutDistance => 'Táv nélkül';
+
+  @override
+  String get ownResults => 'Eredményeim';
+
+  @override
+  String get workout => 'Az edzés menete';
 
   @override
   String get distances => 'Távok';
@@ -482,7 +507,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get joinTeamHint =>
-      'Közös tervek, edzések és eredmények az edzők között.';
+      'Az edzők közösen terveznek, a versenyzők látják az edzéseiket és az eredményeiket.';
 
   @override
   String get join => 'Csatlakozás';
@@ -529,7 +554,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get forgottenPassword =>
-      'Elfelejtetted a jelszavad? Egy másik edző adhat új meghívókódot.';
+      'Elfelejtetted a jelszavad? Egy edző adhat új meghívókódot.';
 
   @override
   String get logIn => 'Belépés';
@@ -543,6 +568,16 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get uploadDataMessage =>
       'Ezen az eszközön már vannak emberek, tervek vagy edzések. Bekerülhetnek a csapat adatai közé, vagy külön maradhatnak: ekkor kijelentkezés után találod meg őket újra.';
+
+  @override
+  String get dataKeptApartTitle => 'Az eddigi adataid külön maradnak';
+
+  @override
+  String get dataKeptApartMessage =>
+      'Versenyzőként a csapat adatait csak olvasod. Ami eddig ezen az eszközön volt, nem kerül a csapathoz, és kijelentkezés után találod meg újra.';
+
+  @override
+  String get gotIt => 'Rendben';
 
   @override
   String get keepApart => 'Maradjon külön';
@@ -697,10 +732,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get errorServer => 'Hiba történt a szerveren.';
-
-  @override
-  String get errorAthlete =>
-      'Ez versenyzői fiók. A versenyzői felület a következő verzióban érkezik.';
 
   @override
   String get errorOtherPerson =>

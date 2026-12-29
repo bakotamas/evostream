@@ -25,10 +25,13 @@ class _AccountsScreenState extends State<AccountsScreen> {
 
   Future<({List<_Json> accounts, List<(String, DateTime)> invites})>
   _load() async {
-    final store = context.data.store;
+    final AppData(:store, :isCoach) = context.data;
     final client = _client;
     final devices = await client.get('devices');
-    final invites = await client.get('invites');
+    // Only a coach can invite.
+    final invites = isCoach
+        ? await client.get('invites')
+        : const {'invites': <_Json>[]};
     return (
       accounts: (devices['accounts'] as List).cast<_Json>(),
       invites: [

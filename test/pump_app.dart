@@ -10,7 +10,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Empty data in memory, closed at the end of the test.
-AppData memoryData() {
+AppData memoryData() => AppData(memoryDatabase());
+
+AppDatabase memoryDatabase() {
   // Each has a database of its own in memory.
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final db = AppDatabase(
@@ -22,7 +24,7 @@ AppData memoryData() {
   );
   // Not awaited: it goes on in the fake time of the test, which is over.
   addTearDown(() => unawaited(db.close()));
-  return AppData(db);
+  return db;
 }
 
 /// Shows [page] as if it was opened in the app, over an empty page.

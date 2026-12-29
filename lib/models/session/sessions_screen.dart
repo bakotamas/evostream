@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:evostream/components/tabbed_page.dart';
 import 'package:evostream/data/app_data.dart';
 import 'package:evostream/l10n/app_localizations.dart';
+import 'package:evostream/models/session/session_details_screen.dart';
 import 'package:evostream/models/session/session_screen.dart';
 import 'package:evostream/models/session/workout_session.dart';
 import 'package:evostream/models/workout/workout.dart';
@@ -34,6 +35,7 @@ class _SessionList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final isCoach = context.data.isCoach;
     return Column(
       children: [
         Align(
@@ -43,11 +45,12 @@ class _SessionList extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              Button.tonal(
-                label: l10n.schedule,
-                icon: Icons.event,
-                onPressed: () => _schedule(context),
-              ),
+              if (isCoach)
+                Button.tonal(
+                  label: l10n.schedule,
+                  icon: Icons.event,
+                  onPressed: () => _schedule(context),
+                ),
               Button(
                 label: l10n.quickStart,
                 icon: Icons.bolt,
@@ -65,7 +68,9 @@ class _SessionList extends StatelessWidget {
             stream: context.data.sessions.watchAll,
             emptyBuilder: (context) => EmptyState(
               title: l10n.noSessions,
-              description: l10n.noSessionsHint,
+              description: isCoach
+                  ? l10n.noSessionsHint
+                  : l10n.noSessionsHintAthlete,
             ),
             builder: _buildList,
           ),
@@ -154,7 +159,7 @@ class _SessionTile extends StatelessWidget {
         .finished => Icons.check,
       },
       onTap: () => _open(context, session),
-      trailing: session.status == .running
+      trailing: session.status == .running && context.data.isCoach
           ? Button.tonal(
               size: .sm,
               label: l10n.continueWorkout,
@@ -215,7 +220,9 @@ class _SessionCalendar extends StatelessWidget {
 void _open(BuildContext context, WorkoutSession session) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (context) => SessionScreen(session: session),
+      builder: (context) => context.data.isCoach
+          ? SessionScreen(session: session)
+          : SessionDetailsScreen(session: session),
     ),
   );
 }

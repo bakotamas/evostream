@@ -1,8 +1,11 @@
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:evostream/data/database.dart';
+import 'package:evostream/data/sorted_by_name.dart';
+import 'package:evostream/models/person/person.dart';
 import 'package:evostream/models/trial/trial.dart';
 import 'package:evostream/models/trial/trial_distance.dart';
+import 'package:evostream/models/trial/trial_result.dart';
 
 class TrialRepository {
   TrialRepository(this._db);
@@ -56,6 +59,105 @@ class TrialRepository {
           ],
         ),
     ];
+  }
+
+  /// What the athlete with [uuid] achieved in every session, the latest
+  /// first.
+  Stream<List<TrialResult>> watchResultsOf(String uuid) =>
+      _resultsOf(uuid).watch().asyncMap(_withCrews);
+
+  /// The same in one session.
+  Future<List<TrialResult>> resultsIn(int sessionId, String uuid) async {
+    final query = _resultsOf(uuid)..where(_db.sessions.id.equals(sessionId));
+    return _withCrews(await query.get());
+  }
+
+  JoinedSelectStatement _resultsOf(String uuid) {
+    final AppDatabase(
+      :trialEntries,
+      :trialRuns,
+      :sessions,
+      :trialEntryAthletes,
+      :athletes,
+    ) = _db;
+    return _db.select(trialEntries).join([
+        innerJoin(trialRuns, trialRuns.id.equalsExp(trialEntries.runId)),
+        innerJoin(
+          sessions,
+          sessions.id.equalsExp(trialRuns.sessionId),
+          useColumns: false,
+        ),
+        innerJoin(
+          trialEntryAthletes,
+          trialEntryAthletes.entryId.equalsExp(trialEntries.id),
+          useColumns: false,
+        ),
+        innerJoin(
+          athletes,
+          athletes.id.equalsExp(trialEntryAthletes.athleteId),
+          useColumns: false,
+        ),
+      ])
+      ..where(
+        sessions.deleted.not() &
+            trialRuns.startedAt.isNotNull() &
+            athletes.uuid.equals(uuid),
+      )
+      ..orderBy([
+        OrderingTerm.desc(trialRuns.startedAt),
+        OrderingTerm.desc(trialRuns.id),
+      ]);
+  }
+
+  Future<List<TrialResult>> _withCrews(List<TypedResult> rows) async {
+    final entries = [for (final row in rows) row.readTable(_db.trialEntries)];
+    final links =
+        await (_db.select(_db.trialEntryAthletes).join([
+              innerJoin(
+                _db.athletes,
+                _db.athletes.id.equalsExp(_db.trialEntryAthletes.athleteId),
+              ),
+            ])..where(
+              _db.trialEntryAthletes.entryId.isIn([
+                for (final entry in entries) entry.id,
+              ]),
+            ))
+            .get();
+    final crews = <int, List<Person>>{};
+    for (final link in links) {
+      final entryId = link.readTable(_db.trialEntryAthletes).entryId;
+      (crews[entryId] ??= []).add(link.readTable(_db.athletes));
+    }
+    return [
+      for (final (index, row) in rows.indexed)
+        _result(
+          row.readTable(_db.trialRuns),
+          entries[index],
+          crews[entries[index].id]!,
+        ),
+    ];
+  }
+
+  TrialResult _result(
+    TrialRunRow run,
+    TrialEntryRow entry,
+    List<Person> crew,
+  ) {
+    final finishMs = entry.finishMs;
+    return TrialResult(
+      startedAt: run.startedAt!,
+      distance: switch (run.distance) {
+        final json? => TrialDistance.fromJson(json, id: run.distanceId),
+        null => null,
+      },
+      crew: crew.sortedByName((person) => person.name),
+      // An athlete does not get the entries of the others, so the start
+      // cannot be added up from those before it, as in a run.
+      time: finishMs == null || entry.status != .ok
+          ? null
+          : Duration(milliseconds: finishMs - entry.offsetMs),
+      status: entry.status,
+    );
   }
 
   Duration? _duration(int? ms) =>
